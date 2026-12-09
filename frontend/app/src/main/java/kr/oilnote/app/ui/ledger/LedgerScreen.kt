@@ -93,7 +93,7 @@ internal fun LedgerScreen(
     val focus = remember { FocusRequester() }
     val addFocus = if (request != null && request.id == null) Modifier.focusRequester(focus) else Modifier
     var headingHeight by remember { mutableIntStateOf(0) }
-    val enabled = state.form?.saving != true && !state.deleting
+    val enabled = state.form?.writeInProgress != true && !state.deleting
 
     LaunchedEffect(state.range, listState, ready != null) {
         if (ready == null) return@LaunchedEffect

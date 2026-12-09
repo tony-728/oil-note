@@ -29,6 +29,8 @@ internal data class EntryDraft(
     val paid: DraftText = DraftText(),
     val paymentMode: PaymentMode = PaymentMode.LINKED,
     val dateNeedsConfirmation: Boolean = false,
+    val dateChosenByUser: Boolean = false,
+    val paymentChosenByUser: Boolean = false,
     val dirty: Boolean = false,
     val focusedField: EntryField? = null,
 ) {
@@ -38,6 +40,7 @@ internal data class EntryDraft(
         EntryField.PAID -> if (paymentMode == PaymentMode.LINKED) this else copy(
             paid = value,
             paymentMode = if (value.text.isNotBlank()) PaymentMode.SPECIFIED else paymentMode,
+            paymentChosenByUser = paymentChosenByUser || value.text != paid.text,
             dirty = dirty || value.text != paid.text,
         )
         else -> this
@@ -46,10 +49,13 @@ internal data class EntryDraft(
     fun specifyPayment(text: String) = copy(
         paymentMode = PaymentMode.SPECIFIED,
         paid = DraftText(text, 0, text.length),
+        paymentChosenByUser = true,
         dirty = true,
     )
 
-    fun linkPayment() = copy(paymentMode = PaymentMode.LINKED, paid = DraftText(), dirty = true)
+    fun linkPayment() = copy(
+        paymentMode = PaymentMode.LINKED, paid = DraftText(), paymentChosenByUser = true, dirty = true,
+    )
 
     fun evaluate(): EntryEvaluation {
         val errors = linkedMapOf<EntryField, String>()

@@ -52,6 +52,8 @@ private fun Bundle.restoreForm(): EntryFormState? {
         paid = text("paid"),
         paymentMode = enum<PaymentMode>("paymentMode") ?: PaymentMode.LINKED,
         dateNeedsConfirmation = getBoolean("dateNeedsConfirmation"),
+        dateChosenByUser = getBoolean("dateChosenByUser"),
+        paymentChosenByUser = getBoolean("paymentChosenByUser"),
         dirty = getBoolean("dirty"),
         focusedField = enum<EntryField>("focusedField"),
     )
@@ -67,7 +69,11 @@ private fun Bundle.restoreForm(): EntryFormState? {
             notice = getString("receiptNotice"),
         ),
         showErrors = getBoolean("showErrors"),
-        saveFailed = getBoolean("saveFailed"),
+        write = when {
+            getBoolean("pendingCreate") -> FormWrite.CHECKING
+            getBoolean("saveFailed") -> FormWrite.FAILED
+            else -> FormWrite.READY
+        },
     )
 }
 
@@ -82,6 +88,8 @@ private fun EntryFormState.saveForm() = Bundle().apply {
     putText("paid", draft.paid)
     putString("paymentMode", draft.paymentMode.name)
     putBoolean("dateNeedsConfirmation", draft.dateNeedsConfirmation)
+    putBoolean("dateChosenByUser", draft.dateChosenByUser)
+    putBoolean("paymentChosenByUser", draft.paymentChosenByUser)
     putBoolean("dirty", draft.dirty)
     putString("focusedField", draft.focusedField?.name)
     putString("photo", receipt.photo)
@@ -92,6 +100,7 @@ private fun EntryFormState.saveForm() = Bundle().apply {
     putString("receiptNotice", receipt.notice)
     putBoolean("showErrors", showErrors)
     putBoolean("saveFailed", saveFailed)
+    putBoolean("pendingCreate", !draft.editing && (writeInProgress || saveCheckFailed))
 }
 
 private fun Bundle.putText(key: String, value: DraftText) {

@@ -17,12 +17,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kr.oilnote.app.OilNoteApplication
 import kr.oilnote.app.data.FuelRepository
 import kr.oilnote.app.domain.DateRange
 import kr.oilnote.app.domain.FuelEntry
+import kr.oilnote.app.domain.PeriodUnit
 import kr.oilnote.app.domain.period
 import kr.oilnote.app.domain.suggest
 import kr.oilnote.app.domain.summarize
@@ -70,6 +72,7 @@ internal class OilNoteViewModel(
                 }
             }
         }
+        if (restored?.checkingSave == true) resolvePendingCreate(restored)
     }
 
     fun listPosition(): ListPosition = saved.get<IntArray>(LIST_POSITION)?.let {
@@ -106,7 +109,11 @@ internal class OilNoteViewModel(
             UiAction.TogglePhoto -> current.form?.let {
                 setForm(it.copy(receipt = it.receipt.copy(expanded = !it.receipt.expanded)))
             }
-            UiAction.ManualEntry -> current.form?.let { if (!it.saving) manualEntry(it) }
+            UiAction.ManualEntry -> current.form?.let { if (!it.writeInProgress && !it.saveCheckFailed) manualEntry(it) }
+            UiAction.Save -> current.form?.let {
+                if (it.saveCheckFailed) resolvePendingCreate(it)
+                else if (it.inputEnabled) save(it)
+            }
             else -> current.form?.takeIf { it.inputEnabled }?.let { editForm(it, action) }
         }
     }
@@ -118,15 +125,16 @@ internal class OilNoteViewModel(
                 draft = draft.copy(
                     date = action.date,
                     dateNeedsConfirmation = false,
+                    dateChosenByUser = true,
                     dirty = draft.dirty || draft.date != action.date || draft.dateNeedsConfirmation,
                 ),
-                saveFailed = false,
+                write = FormWrite.READY,
             ))
             is UiAction.ChangeText -> {
                 val next = draft.withText(action.field, action.value)
                 val unchangedText = next.volume.text == draft.volume.text &&
                     next.price.text == draft.price.text && next.paid.text == draft.paid.text
-                setForm(form.copy(draft = next, saveFailed = form.saveFailed && unchangedText))
+                setForm(form.copy(draft = next, write = if (unchangedText) form.write else FormWrite.READY))
             }
             is UiAction.GotFocus -> setForm(form.copy(draft = draft.copy(focusedField = action.field)))
             is UiAction.Focus -> setForm(form.withFocus(action.field))
@@ -135,19 +143,18 @@ internal class OilNoteViewModel(
                 val next = if (action.field == EntryField.VOLUME) EntryField.PRICE else EntryField.SAVE
                 setForm(form.copy(
                     draft = draft.withText(action.field, DraftText(scaledInput(action.value, decimals))),
-                    saveFailed = false,
+                    write = FormWrite.READY,
                 ).withFocus(next))
             }
             UiAction.SpecifyPayment -> {
                 val specified = if (draft.paymentMode == PaymentMode.LINKED) {
                     draft.specifyPayment(draft.evaluate().calculated?.toString().orEmpty())
                 } else draft
-                setForm(form.copy(draft = specified, saveFailed = false).withFocus(EntryField.PAID))
+                setForm(form.copy(draft = specified, write = FormWrite.READY).withFocus(EntryField.PAID))
             }
             UiAction.LinkPayment -> setForm(
-                form.copy(draft = draft.linkPayment(), saveFailed = false).withFocus(EntryField.SAVE)
+                form.copy(draft = draft.linkPayment(), write = FormWrite.READY).withFocus(EntryField.SAVE)
             )
-            UiAction.Save -> save(form)
             else -> Unit
         }
     }
@@ -202,7 +209,7 @@ internal class OilNoteViewModel(
         form?.takeIf { it.canOfferSuggestions }?.draft?.let { it.id to it.date }
 
     private fun navigate(action: UiAction.Navigation) {
-        if (current.form?.saving == true || current.deleting || current.confirmation != null) return
+        if (current.form?.writeInProgress == true || current.deleting || current.confirmation != null) return
         if (action is UiAction.Navigation.ChangeUnit && action.unit == current.unit) return
         val form = current.form
         if (form != null) {
@@ -254,12 +261,13 @@ internal class OilNoteViewModel(
     ))
 
     private fun closeForm(form: EntryFormState) {
-        val destination = if (form.draft.returnsToDetail && current.selectedId != null) {
+        val selected = current.selectedId ?: current.rows.firstOrNull()?.id
+        val destination = if (form.draft.returnsToDetail && selected != null) {
             Destination.DETAIL
         } else Destination.LIST
         readJob?.cancel()
         publish(current.copy(form = null, destination = destination, confirmation = null,
-            listFocus = if (destination == Destination.LIST) newListFocus(current.selectedId) else null))
+            selectedId = selected, listFocus = if (destination == Destination.LIST) newListFocus(selected) else null))
         discard(form.receipt.photo, form.receipt.capture?.uri)
     }
 
@@ -283,23 +291,49 @@ internal class OilNoteViewModel(
             setForm(if (first == null) showingErrors else showingErrors.withFocus(first))
             return
         }
-        setForm(form.copy(saving = true, saveFailed = false))
+        setForm(form.copy(write = FormWrite.SAVING))
         viewModelScope.launch {
             try {
                 if (form.draft.editing) repository.update(entry) else repository.create(entry)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                setForm(form.copy(saving = false, saveFailed = true))
+                setForm(form.copy(write = FormWrite.FAILED))
                 return@launch
             }
-            publish(current.copy(
-                form = null, range = period(entry.date, current.unit), anchor = entry.date, destination = Destination.DETAIL,
-                selectedId = entry.id, listFocus = newListFocus(entry.id), load = LedgerLoad.Loading,
-            ))
-            discard(form.receipt.photo)
-            observeLedger()
+            openSavedEntry(entry, form)
         }
+    }
+
+    private fun resolvePendingCreate(form: EntryFormState) {
+        val draft = form.draft
+        setForm(form.copy(write = FormWrite.CHECKING))
+        viewModelScope.launch {
+            val stored = try {
+                // A restored in-flight create retains the date and ID of the submitted row.
+                repository.observe(period(draft.date, PeriodUnit.MONTH)).first().firstOrNull { it.id == draft.id }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                current.form?.takeIf { it.draft.id == draft.id }?.let {
+                    setForm(it.copy(write = FormWrite.CHECK_FAILED))
+                }
+                return@launch
+            }
+            val latest = current.form?.takeIf { it.draft.id == draft.id } ?: return@launch
+            if (stored != null) openSavedEntry(stored, latest)
+            else setForm(latest.copy(write = FormWrite.FAILED))
+        }
+    }
+
+    private fun openSavedEntry(entry: FuelEntry, form: EntryFormState) {
+        publish(current.copy(
+            form = null, range = period(entry.date, current.unit), anchor = entry.date,
+            destination = Destination.DETAIL, selectedId = entry.id,
+            listFocus = newListFocus(entry.id), load = LedgerLoad.Loading,
+        ))
+        discard(form.receipt.photo)
+        observeLedger()
     }
 
     private fun delete(entry: FuelEntry) {
@@ -327,7 +361,8 @@ internal class OilNoteViewModel(
     private fun takeReceipt() {
         val form = current.form ?: return
         val receipt = form.receipt
-        if (form.saving || receipt.busy || form.draft.editing || (form.draft.dirty && !receipt.inReview)) return
+        if (form.writeInProgress || form.saveCheckFailed || receipt.busy || form.draft.editing ||
+            (form.draft.dirty && !receipt.inReview)) return
         val draftId = form.draft.id
         setForm(form.copy(receipt = receipt.copy(preparing = true, notice = null)))
         viewModelScope.launch {
@@ -389,22 +424,34 @@ internal class OilNoteViewModel(
     }
 
     private fun applyReceipt(form: EntryFormState, candidates: ReceiptCandidates) {
-        val draft = form.draft.copy(
-            date = candidates.date ?: form.draft.date,
-            dateNeedsConfirmation = candidates.date == null,
-            volume = DraftText(candidates.volumeMl?.let { scaledInput(it, 3) }.orEmpty()),
-            price = DraftText(candidates.unitPriceHundredths?.let { scaledInput(it, 2) }.orEmpty()),
-            paid = DraftText(candidates.paidWon?.toString().orEmpty()),
-            paymentMode = if (candidates.paidWon == null) PaymentMode.AWAITING_AMOUNT else PaymentMode.SPECIFIED,
+        val previous = form.draft
+        val keepDateChoice = candidates.date == null && previous.dateChosenByUser
+        val keepPaymentChoice = candidates.paidWon == null && previous.paymentChosenByUser
+        val draft = previous.copy(
+            date = candidates.date ?: previous.date,
+            dateNeedsConfirmation = candidates.date == null && !keepDateChoice,
+            dateChosenByUser = keepDateChoice,
+            volume = candidates.volumeMl?.let { DraftText(scaledInput(it, 3)) } ?: previous.volume,
+            price = candidates.unitPriceHundredths?.let { DraftText(scaledInput(it, 2)) } ?: previous.price,
+            paid = candidates.paidWon?.let { DraftText(it.toString()) }
+                ?: if (keepPaymentChoice) previous.paid else DraftText(),
+            paymentMode = when {
+                candidates.paidWon != null -> PaymentMode.SPECIFIED
+                keepPaymentChoice -> previous.paymentMode
+                else -> PaymentMode.AWAITING_AMOUNT
+            },
+            paymentChosenByUser = keepPaymentChoice,
             dirty = true,
             focusedField = null,
         )
+        val needsAmount = candidates.paidWon == null &&
+            draft.paymentMode != PaymentMode.LINKED && draft.evaluate().actual == null
         val review = form.copy(
             draft = draft,
-            receipt = form.receipt.copy(stage = ReceiptStage.REVIEW, expanded = candidates.paidWon == null),
-            showErrors = false, saveFailed = false, focus = null,
+            receipt = form.receipt.copy(stage = ReceiptStage.REVIEW, expanded = needsAmount),
+            showErrors = false, write = FormWrite.READY, focus = null,
         )
-        setForm(if (candidates.paidWon == null) review.withFocus(EntryField.PAID) else review)
+        setForm(if (needsAmount) review.withFocus(EntryField.PAID) else review)
     }
 
     private fun checkPhoto(uri: String) {

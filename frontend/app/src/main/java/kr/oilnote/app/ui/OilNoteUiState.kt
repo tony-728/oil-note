@@ -25,16 +25,23 @@ internal sealed interface LedgerLoad {
     data class Ready(val rows: List<FuelEntry>, val totals: Totals) : LedgerLoad
 }
 
+internal enum class FormWrite { READY, SAVING, FAILED, CHECKING, CHECK_FAILED }
+
 internal data class EntryFormState(
     val draft: EntryDraft,
     val receipt: ReceiptReviewState = ReceiptReviewState(),
     val suggestions: Suggestions? = null,
     val showErrors: Boolean = false,
     val focus: FormFocus? = null,
-    val saving: Boolean = false,
-    val saveFailed: Boolean = false,
+    val write: FormWrite = FormWrite.READY,
 ) {
-    val inputEnabled get() = !saving && !receipt.busy && receipt.stage != ReceiptStage.FAILED
+    val saving get() = write == FormWrite.SAVING
+    val saveFailed get() = write == FormWrite.FAILED
+    val checkingSave get() = write == FormWrite.CHECKING
+    val saveCheckFailed get() = write == FormWrite.CHECK_FAILED
+    val writeInProgress get() = saving || checkingSave
+    val inputEnabled get() = !writeInProgress && !saveCheckFailed &&
+        !receipt.busy && receipt.stage != ReceiptStage.FAILED
     val canOfferSuggestions get() = !draft.editing && !receipt.inReview
 }
 

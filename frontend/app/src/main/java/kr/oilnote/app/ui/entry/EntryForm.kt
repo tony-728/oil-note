@@ -124,7 +124,8 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                     fontWeight = FontWeight.Bold,
                 )
                 if (!draft.editing) {
-                    ReceiptReview(state.receipt, onAction, showCapture = !draft.dirty, enabled = !state.saving)
+                    ReceiptReview(state.receipt, onAction, showCapture = !draft.dirty,
+                        enabled = !state.writeInProgress && !state.saveCheckFailed)
                 }
                 DateField(draft, state.inputEnabled, errors[EntryField.DATE], focusModifier(EntryField.DATE)) {
                     onAction(UiAction.SetDate(it))
@@ -199,20 +200,27 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                     Text("저장하지 못했습니다. 입력한 내용은 남아 있습니다. 다시 저장하세요.", color = Warning,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
+                if (state.saveCheckFailed) {
+                    Text("저장 결과를 확인하지 못했습니다. 다시 확인하세요.", color = Warning,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
                 val verb = when {
+                    state.checkingSave -> "저장 확인 중"
+                    state.saveCheckFailed -> "다시 확인"
                     state.saving -> "저장 중"
                     state.saveFailed -> "다시 저장"
                     state.receipt.stage == ReceiptStage.REVIEW -> "확인하고 저장"
                     else -> "저장"
                 }
-                val saveLabel = if (evaluation.calculated != null && evaluation.actual != null && !state.saving) {
+                val showAmount = !state.writeInProgress && !state.saveCheckFailed
+                val saveLabel = if (evaluation.calculated != null && evaluation.actual != null && showAmount) {
                     won(evaluation.actual) + " " + verb
                 } else verb
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { onAction(UiAction.Navigation.Back) },
                         modifier = Modifier.heightIn(min = 48.dp),
-                        enabled = !state.saving,
+                        enabled = !state.writeInProgress,
                     ) { Text("취소") }
                     PrimaryAction(
                         saveLabel,
@@ -221,7 +229,7 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                             previous = requesters.getValue(if (canTypePayment) EntryField.PAID else EntryField.PRICE)
                         }
                             .weight(1f).testTag("save-entry"),
-                        state.inputEnabled,
+                        state.inputEnabled || state.saveCheckFailed,
                     )
                 }
             }
