@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,12 +127,12 @@ internal fun ReceiptSourcePane(uri: String, onAction: (UiAction) -> Unit) {
 @Composable
 internal fun ReceiptPhoto(uri: String, onAction: (UiAction) -> Unit) {
     val resolver = LocalContext.current.contentResolver
-    val photo by produceState<PhotoPreview>(PhotoPreview.Loading, uri) {
-        value = PhotoPreview.Loading
+    var photo by remember(uri) { mutableStateOf<PhotoPreview>(PhotoPreview.Loading) }
+    LaunchedEffect(uri, resolver) {
         val bitmap = withContext(Dispatchers.IO) {
             runCatching { decode(resolver, Uri.parse(uri)) }.getOrNull()
         }
-        value = if (bitmap == null) PhotoPreview.Unavailable else PhotoPreview.Ready(bitmap)
+        photo = if (bitmap == null) PhotoPreview.Unavailable else PhotoPreview.Ready(bitmap)
     }
     var enlarged by remember(uri) { mutableStateOf(false) }
     LaunchedEffect(photo, uri) {
