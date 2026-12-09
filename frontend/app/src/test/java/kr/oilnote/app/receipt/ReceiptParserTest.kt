@@ -116,6 +116,37 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun leavesEqualSplitTenderAmountsBlankAndKeepsTheFuelFields() {
+        val fields = listOf(
+            line("거래일시 2026-09-01", 0),
+            line("수량 55.000 L", 28),
+            line("단가 1,818.18 원/L", 56),
+            line("카드 결제금액 50,000원", 84),
+            line("합계 100,000원", 140),
+        )
+        for (otherTender in listOf("현금 결제금액", "상품권 결제금액", "포인트 결제금액")) {
+            assertEquals(
+                otherTender,
+                ReceiptCandidates(LocalDate.of(2026, 9, 1), 55_000L, 181_818L),
+                ReceiptParser.parse(fields + line("$otherTender 50,000원", 112)),
+            )
+        }
+    }
+
+    @Test
+    fun keepsIdenticalApprovalAndPaymentAmountsForOneTender() {
+        val lines = listOf(
+            line("카드 승인금액 100,000원", 0),
+            line("카드 결제금액 100,000원", 28),
+            line("결제금액 100,000원", 56),
+            line("합계 100,000원", 84),
+            line("포인트 결제금액 0원", 112),
+        )
+
+        assertEquals(ReceiptCandidates(paidWon = 100_000L), ReceiptParser.parse(lines))
+    }
+
+    @Test
     fun keepsZeroAndRepeatedIdenticalPaymentAmounts() {
         val lines = listOf(
             line("카드 승인 금액: 0원", 0),

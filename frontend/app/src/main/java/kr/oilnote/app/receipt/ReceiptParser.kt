@@ -22,6 +22,7 @@ internal object ReceiptParser {
         val volumes = mutableSetOf<Long>()
         val prices = mutableSetOf<Long>()
         val payments = mutableSetOf<Long>()
+        val paymentTenders = mutableSetOf<String>()
         var hasTransactionDateLabel = false
         var hasAmbiguousPayment = false
 
@@ -32,8 +33,10 @@ internal object ReceiptParser {
             addValuesWithUnits(prefix, volumes, prices)
 
             for ((labelIndex, label) in labels.withIndex()) {
-                val field = labelsByName.getValue(label.value.replace(" ", ""))
-                if (field == Field.IGNORED) continue
+                val name = label.value.withoutSpaces()
+                val field = labelsByName.getValue(name)
+                val tender = paidTenderByLabel[name] ?: ignoredTenderByLabel[name]
+                if (field == Field.IGNORED && tender == null) continue
                 val end = labels.getOrNull(labelIndex + 1)?.range?.first ?: row.text.length
                 val suffix = row.text.substring(label.range.last + 1, end).trimDecorations()
                 val inline = field.removeHeadingUnit(suffix)
@@ -43,6 +46,8 @@ internal object ReceiptParser {
                     inline
                 }
 
+                val amount = if (field == Field.PAID || tender != null) value?.let(Field.PAID::numberIn) else null
+                if (tender != null && amount != 0L) paymentTenders.add(tender)
                 if (field == Field.DATE) hasTransactionDateLabel = true
                 if (value == null) continue
                 when (field) {
@@ -53,7 +58,6 @@ internal object ReceiptParser {
                         addValuesWithUnits(value, volumes, prices)
                     }
                     Field.PAID -> {
-                        val amount = field.numberIn(value)
                         if (amount != null) {
                             payments.add(amount)
                         } else if (hasCompetingAmounts(value)) {
@@ -69,7 +73,7 @@ internal object ReceiptParser {
             date = (if (hasTransactionDateLabel) transactionDates else unlabelledDates).singleOrNull(),
             volumeMl = volumes.singleOrNull(),
             unitPriceHundredths = prices.singleOrNull(),
-            paidWon = if (hasAmbiguousPayment) null else payments.singleOrNull(),
+            paidWon = if (hasAmbiguousPayment || paymentTenders.size > 1) null else payments.singleOrNull(),
         )
     }
 
@@ -158,6 +162,19 @@ private enum class Field(
     }
 }
 
+private val paidTenderByLabel = mapOf(
+    "카드승인금액" to "카드",
+    "카드결제금액" to "카드",
+    "현금결제금액" to "현금",
+    "현금결제액" to "현금",
+)
+
+private val ignoredTenderByLabel = mapOf(
+    "상품권결제금액" to "상품권",
+    "포인트결제금액" to "포인트",
+    "적립결제금액" to "포인트",
+)
+
 private val labelsByName = mapOf(
     Field.DATE to listOf(
         "거래일시", "거래일자", "거래일", "주유일시", "주유일자", "주유일",
@@ -167,20 +184,20 @@ private val labelsByName = mapOf(
     Field.VOLUME to listOf("주유수량", "주유량", "수량", "판매량"),
     Field.PRICE to listOf("리터당단가", "리터당가격", "주유단가", "판매단가", "단가"),
     Field.PAID to listOf(
-        "카드승인금액", "카드결제금액", "최종결제금액", "최종결제액", "실결제금액", "실결제액",
-        "현금결제금액", "현금결제액", "총결제금액", "총결제액", "승인금액", "승인액", "결제금액", "결제액",
-    ),
+        "최종결제금액", "최종결제액", "실결제금액", "실결제액", "총결제금액", "총결제액",
+        "승인금액", "승인액", "결제금액", "결제액",
+    ) + paidTenderByLabel.keys,
     Field.IGNORED to listOf(
         "취소승인금액", "승인취소금액", "취소결제금액", "환불금액",
         "할인전결제금액", "할인전결제액", "할인전금액", "할인금액", "할인액",
         "할인단가", "할인전단가", "리터당할인금액", "리터당할인액",
-        "적립결제금액", "포인트결제금액", "상품권결제금액", "적립금액", "적립액", "포인트",
+        "적립금액", "적립액", "포인트",
         "카드번호", "승인번호", "거래번호", "사업자등록번호", "결제수단",
         "공급가액", "과세금액", "면세금액", "부가가치세", "부가세",
         "합계금액", "합계", "소계", "총금액", "금액",
         "유효기간", "재출력일시", "출력일시", "출력일자", "출력일",
         "인쇄일시", "인쇄일자", "인쇄일", "발행일시", "발행일자", "발행일",
-    ),
+    ) + ignoredTenderByLabel.keys,
 ).flatMap { (field, names) -> names.map { name -> name to field } }.toMap()
 
 private val labelPattern = Regex(
