@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12453b">
+  <link rel="icon" href="data:,">
+  <title>주유 메모 · 화면 프로토타입 v1.1</title>
+<style>
+:root{color-scheme:light;--ink:#182e28;--muted:#556a62;--green:#125443;--dark:#113f35;--tint:#e3f0e8;--line:#ced9d2;--paper:#fff;--bg:#f3f5ef;--warn:#8c3b0d;font:16px/1.5 "Instrument Sans","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body{word-break:keep-all;overflow-wrap:anywhere}button,input,select{font:inherit;color:inherit}button,select,.upload,summary{cursor:pointer}button,select,.upload{min-height:44px;border:1px solid var(--line);border-radius:8px;background:white;padding:8px 14px}button:hover,select:hover,.upload:hover{background:#eef4ee}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.upload:focus-within{outline:3px solid #227eae;outline-offset:2px}
+[hidden]{display:none!important}.sr,.upload input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top{border-bottom:1px solid var(--line);background:var(--paper)}.bar,main{width:min(100%,1100px);margin:auto}.bar,.top-actions,h1,.toolbar,.period,.metrics,.list-title,.calc,.payment-title,.actions,.source-options{display:flex;align-items:center}.bar{justify-content:space-between;gap:12px;padding:14px 24px}h1{gap:10px;font-size:21px;letter-spacing:-.04em}h1 svg{width:36px;height:36px;padding:4px;background:var(--green);border-radius:8px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.top-actions{gap:16px}.top-actions a,.link{color:var(--green);font-weight:650}.top-actions a{font-size:14px;text-underline-offset:4px}.top-actions select{font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;padding:32px 24px 64px}section{min-width:0}#workspace{background:var(--paper);padding:24px;border:1px solid var(--line);border-radius:12px}h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.035em;line-height:1.35}h3{font-size:17px}.toolbar,.period,.metrics,.list-title,.calc,.payment-title{justify-content:space-between;gap:8px;flex-wrap:wrap}.toolbar{margin-bottom:16px}#units{display:flex;border-radius:9px;overflow:hidden;background:#e0e6df;padding:3px}#units button{border:0;background:transparent;min-width:44px;min-height:44px;padding:6px}#units button[aria-pressed=true]{background:var(--paper);font-weight:bold;color:var(--green)}
+.summary{background:var(--dark);color:#f7fff9;border-radius:12px;padding:16px 20px}.period h3{font-size:18px}.period button{background:none;color:#f9fff9;border-color:#60857a;padding:0;min-width:44px;font-size:24px}.period button+button{margin-left:5px}.spend{padding:16px 0 12px}.spend span{display:block;color:#c3dfd2;font-size:14px}.spend strong{font-size:clamp(30px,4vw,44px);line-height:1.3;letter-spacing:-.035em}.metrics{border-top:1px solid #53796d;padding-top:12px;font-size:14px;color:#d1e2d9}.metrics b{color:white;margin-left:4px}
+.list-title{margin:24px 0 8px}.list-title span,.hint,.line-note,.empty,p.muted{color:var(--muted);font-size:14px}#rows{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}.record{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:64px;border:0;border-radius:0;background:transparent}.record+.record{border-top:1px solid var(--line)}.record[aria-current=true]{background:var(--tint)}.record span,.entry-line span{min-width:0}.record small,.line-note{display:block}.record small{color:var(--muted);font-size:13px}.record b{text-align:right}.empty{padding:18px}.add-wrap{position:sticky;bottom:0;padding:10px 0;background:var(--bg)}.primary{background:var(--green);border-color:var(--green);color:white;font-weight:700}.primary:hover{background:var(--dark);color:white}#add{width:100%}.back{display:none;margin-bottom:14px}.entry-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:12px 0}.total-block{background:var(--tint);border-radius:8px;padding:16px;margin:16px 0}.total-block strong{display:block;font-size:28px;color:var(--dark)}.actions,.source-options{gap:8px;flex-wrap:wrap;margin-top:18px}.actions .primary{flex:1}.actions{justify-content:flex-end}.link{border:0;background:transparent;padding:4px 8px}.danger{color:#852e16}
+form>label,.numeric label,.payment-title label{display:block;font-weight:650;margin:14px 0 5px}input:not([type=file]){background:var(--paper);width:100%;min-width:0;border:1px solid #889e93;border-radius:7px;min-height:46px;padding:8px 12px}input[readonly]{color:var(--muted);background:#f1f5ef}.input-wrap{position:relative}.input-wrap input{padding-right:48px}.input-wrap span{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:14px}.numeric{display:grid;grid-template-columns:1fr 1fr;gap:12px}.calc{border-top:1px solid var(--line);margin-top:18px;padding:14px 0}.calc strong{font-size:22px}.payment{border-block:1px solid var(--line);padding:8px 0}.payment-title label{margin:0}.payment-title{margin-bottom:4px}#difference{font-size:14px;padding:6px 0;color:var(--muted)}#difference.changed,small[id$="-error"],#form-error{color:var(--warn)}small:empty,p:empty{display:none}#form-error{margin-top:8px}#sources{margin-top:14px}summary{padding:8px 0;min-height:44px;color:var(--green);font-weight:650}.source-options{margin:4px 0}.upload{display:inline-flex;align-items:center;position:relative}.hint{margin:6px 0}.ticket{border:1px dashed #91a496;background:#f8f7ef;padding:14px;margin:10px 0}.ticket p{margin:4px 0}.ticket img{display:block;max-height:260px;max-width:100%;object-fit:contain}
+dialog{width:min(92vw,380px);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:22px}dialog::backdrop{background:#132a2280}dialog p{margin-top:10px}#status:not(:empty){position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2;background:var(--dark);color:white;border-radius:8px;padding:8px 14px;pointer-events:none}
+@media(min-width:680px) and (max-width:800px){main{gap:12px;padding:20px 10px}#workspace{padding:16px}}
+@media(max-width:679px){.bar{padding:10px 14px}.top-actions{gap:8px}main{display:block;padding:18px 14px 32px}#workspace{display:none;padding:0;border:0;background:transparent}main:not([data-view=list]) #ledger{display:none}main:not([data-view=list]) #workspace{display:block}.back{display:inline-block}.summary{padding:14px 16px}.actions{position:sticky;bottom:0;background:var(--bg);padding:8px 0 max(8px,env(safe-area-inset-bottom))}.add-wrap{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+@media(max-width:359px){.numeric{grid-template-columns:1fr}.top-actions select{padding:6px}.bar{padding-inline:8px}h1{gap:6px;font-size:18px}}
+#receipt-pane{min-width:0}.ticket{margin-inline:0}#units button,.period button{min-width:48px;min-height:48px}
+@media(min-width:680px){main[data-receipt=yes] #ledger{display:none}}
+#design-notes{width:min(94vw,760px);max-height:88vh}#design-notes h3{margin:20px 0 4px}#design-notes p{margin:4px 0}#design-notes iframe{width:100%;height:56vh;border:1px solid var(--line)}#original-design{margin-top:12px}.top-actions .link{font-size:14px}
+
+.bar h1{font-size:22px}
+@media(max-width:679px){.bar{gap:6px;padding-inline:10px}.bar h1,.top-actions button{white-space:nowrap}.bar h1{font-size:18px;gap:6px}.bar h1 svg{width:30px;height:30px}.top-actions{gap:4px}.top-actions select,.top-actions .link{padding-inline:6px}#status:not(:empty){bottom:68px;width:max-content;max-width:90vw}}
+/* 입력 추천과 결제 대조 */
+.suggestions{margin:8px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;color:var(--muted);font-size:14px}
+.suggestions button{font-size:14px;min-height:44px;background:#f5f9f5;color:var(--green);border-color:#afc6b9;font-weight:650}
+.suggestions button:hover{background:var(--tint)}
+.numeric:has(.suggestions:not([hidden])){grid-template-columns:1fr}
+.numeric:has(.suggestions:not([hidden])) label{margin-top:10px}
+.payment{background:#ebf3ec;border:1px solid #b6ccbf;border-radius:12px;margin-top:8px;padding:10px 14px}
+.payment[data-custom=true]{background:#fff6e9;border-color:#dec29d}
+.payment .input-wrap:has([readonly]) input{border:0;background:transparent;padding:0 32px 0 0;font-size:24px;font-weight:750;color:var(--dark);min-height:36px}
+.payment .input-wrap:has([readonly]) span{right:6px}
+#difference.changed,.record .amount-note{color:#763d12;font-weight:650}
+.record .row-price{display:grid;justify-items:end}.record .amount-note{font-size:12px}
+.record{scroll-margin-block:8px 72px}
+#receipt-mobile[open]{margin-block:6px 12px}
+.record[aria-current=true] strong{text-decoration:underline;text-underline-offset:4px}
+input[aria-invalid=true]{border:2px solid var(--warn)}
+@media(min-width:680px){#workspace{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;scroll-padding:12px}}
+@media(max-height:480px){#workspace{position:static;max-height:none}}
+</style>
+
+</head>
+<body>
+  <header class="top"><div class="bar">
+    <h1><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M6 25V6h13v19M4 25h17M9 10h7v6H9zM19 17h2c5 0 0 7 5 7 1 0 2-1 2-3v-7l-5-5" /></svg>주유 메모</h1>
+    <div class="top-actions"><label class="sr" for="book">장부 선택</label><select id="book"><option value="personal">내 장부</option><option value="demo">예시 장부</option></select><button id="design" class="link">화면 설계</button></div>
+  </div></header>
+  <main id="app" data-view="list">
+    <section id="ledger" aria-label="기간별 주유 기록">
+      <div class="toolbar"><h2>주유 기록</h2><div id="units" role="group" aria-label="집계 단위">
+        <button data-unit="week">주</button><button data-unit="month">월</button><button data-unit="year">연</button>
+      </div></div>
+      <div class="summary">
+        <div class="period"><h3 id="period"></h3><div><button id="prev" aria-label="이전 기간">‹</button><button id="next" aria-label="다음 기간">›</button></div></div>
+        <div class="spend"><span>실제 지출</span><strong id="spent"></strong></div>
+        <div class="metrics"><span>총 주유량 <b id="volume"></b></span><span>주유 횟수 <b id="count"></b></span></div>
+      </div>
+      <div class="list-title"><h3>주유 내역</h3><button id="reset-demo" class="link">예시 복원</button></div>
+      <div id="rows"></div>
+      <div class="add-wrap"><button id="add" class="primary">＋ 주유 기록 추가</button></div>
+    </section>
+    <aside id="receipt-pane" hidden aria-label="영수증 원본"><h2>영수증 대조</h2></aside>
+    <section id="workspace" aria-label="주유 상세 및 입력">
+      <button class="back" id="back">‹ 목록으로</button>
+      <div id="detail"></div>
+      <form id="form" hidden novalidate>
+        <h2 id="form-title" tabindex="-1">주유 기록 추가</h2>
+        <details id="sources"><summary>영수증으로 입력</summary>
+          <div class="source-options"><button type="button" id="sample">영수증 예시 불러오기</button><button type="button" id="missing">결제액 미인식 예시</button><label class="upload">내 사진 대조<input id="photo" type="file" accept="image/*" capture="environment"></label></div>
+          <p class="hint">예시는 미리 읽은 값으로 검토 과정을 체험합니다. 내 사진은 화면에서 보며 직접 입력할 수 있습니다.</p>
+        </details>
+        <div id="receipt" hidden></div>
+        <label for="date">주유일</label><input id="date" type="date" required>
+        <div class="numeric"><div><label for="liters">주유량</label><div class="input-wrap"><input id="liters" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0.000" required><span>L</span></div><small id="liters-error"></small><div class="suggestions" id="volume-choices" hidden></div></div>
+        <div><label for="price">리터당 단가</label><div class="input-wrap"><input id="price" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="0" required><span>원/L</span></div><small id="price-error"></small><div class="suggestions" id="price-choice" hidden></div></div></div>
+        <div class="calc"><span>계산 금액</span><strong id="calc">—</strong></div>
+        <div class="payment"><div class="payment-title"><label for="paid">실제 결제액</label><button type="button" class="link" id="override"></button></div>
+          <details id="receipt-mobile" hidden><summary>영수증 보기</summary></details>
+          <div class="input-wrap"><input id="paid" inputmode="numeric" autocomplete="off"><span>원</span></div>
+          <small id="paid-error"></small><p id="difference" aria-live="polite"></p>
+        </div>
+        <p id="form-error" role="alert"></p>
+        <div class="actions"><button type="button" id="cancel">취소</button><button class="primary" id="save">저장</button></div>
+      </form>
+    </section>
+  </main>
+  <div id="status" role="status" aria-live="polite"></div>
+  <dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-body"></p><div class="actions"><button id="stay">취소</button><button id="proceed" class="primary">확인</button></div></dialog>
+  <dialog id="design-notes" aria-labelledby="design-title"><div class="toolbar"><h2 id="design-title">화면 설계와 검토 결과 · v1.1</h2><button id="close-design">닫기</button></div>
+    <h3>반복 입력과 금액 대조</h3><p>주유일을 기준으로 장부에서 자주 넣은 양과 최근 단가를 찾아 보여줍니다. 영수증과 맞는 값만 눌러 입력하세요. 실제 결제액을 고치면 해당 금액을 저장 버튼에서 확인할 수 있고 차액은 주유 목록에도 표시됩니다.</p>
+    <p>갤럭시 Z 폴드7에서 주유 직후 금액을 대조하고, 나중에 달력 기준으로 지출을 확인하는 흐름입니다. 이 HTML을 처음 열면 2026년을 가정한 7·8월 예시 장부가 보입니다. ‘내 장부’는 빈 상태에서 시작합니다.</p>
+    <h3>주유 기록과 통계</h3><p>과거 달에도 ‘이번 달’로 보이던 제목을 선택한 기간과 ‘실제 지출’로 바꿨습니다. 주·월·연 버튼과 화살표는 같은 기간의 금액, 리터, 건수와 목록을 함께 갱신합니다. 월요일에 주를 시작합니다.</p>
+    <h3>입력과 실제 결제액</h3><p>수량과 단가를 입력하면 원 단위로 반올림합니다. 평소에는 ‘저장’ 한 번으로 끝납니다. ‘결제액 수정’에서는 직접 지정 상태와 차액을 글자로 보여줍니다. 예시로 60L × 1,819원에서 109,100원을 지정해 보세요. 저장한 기간에 109,100원이 더해집니다.</p>
+    <h3>접기와 펼치기</h3><p>좁은 창은 목록이나 선택한 양식 하나를 보여줍니다. 너비가 680px 이상이면 목록 옆에서 상세 확인과 편집을 할 수 있습니다. 입력 도중 창 너비를 바꿔도 소수점과 결제액을 그대로 이어서 편집합니다.</p>
+    <h3>영수증 검토</h3><p>‘주유 기록 추가 → 영수증으로 입력’에서 정상 예시와 결제액 미인식 예시를 시험할 수 있습니다. 넓은 창에서는 사진과 양식을 나란히 봅니다. 커버 화면에서 결제액을 읽지 못하면 해당 칸 바로 위에 원본이 열립니다. 직접 선택한 사진은 대조용이며 문자 인식은 예시로 시연합니다.</p>
+    <h3>목록으로 돌아가기</h3><p>8월 10일 기록을 본 뒤 목록으로 돌아가면 같은 날짜에 초점이 놓입니다. 이때 화면을 펼치면 옆에 같은 기록의 상세가 보입니다.</p>
+    <p><a href="https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts" target="_blank" rel="noopener">Android 목록·상세 지침</a> · <a href="https://www.nngroup.com/articles/recognition-and-recall/" target="_blank" rel="noopener">NN/g 선택지 설계</a> · <a href="https://www.fuel.io/features/fuel-log/" target="_blank" rel="noopener">Fuelio 영수증 입력 사례</a></p>
+    <h3>저장과 복구</h3><p>예시 장부와 내 장부는 현재 브라우저에 각각 저장됩니다. ‘예시 복원’은 예시 장부만 초기 상태로 되돌립니다. 사진은 저장하지 않습니다. 미저장 입력을 버리거나 기록을 삭제할 때는 확인창을 표시합니다.</p>
+    <details id="original-design"><summary>초기 화면 시안 보기</summary><iframe loading="lazy" title="초기 화면 기획서" sandbox="" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;주유 메모 | 화면 기획서&lt;/title&gt;
+&lt;style&gt;
+  :root { color-scheme:light; --ink:#172e32; --muted:#476269; --line:#cedbd9; --accent:#006651; --tint:#e5f4ee; --paper:#fff; }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--ink); background:#f3f5f2; font:16px/1.6 &quot;Malgun Gothic&quot;,&quot;Noto Sans KR&quot;,sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+  main { max-width:1000px; padding:38px 28px 64px; margin:auto }
+  header { border-bottom:2px solid var(--ink); padding-bottom:18px }
+  h1,h2,h3,p,figure { margin:0 }
+  h1 { font-size:clamp(28px,5vw,46px); line-height:1.24; letter-spacing:-.05em }
+  header p, section&gt;p, figcaption { color:var(--muted); margin-top:9px }
+  nav { display:flex; flex-wrap:wrap; gap:10px 24px; margin-top:16px }
+  a { color:var(--accent); text-underline-offset:4px }
+  section { margin-top:40px; scroll-margin:16px }
+  h2 { font-size:24px; letter-spacing:-.04em }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; margin-top:20px }
+  .panel { background:var(--paper); padding:22px; border:1px solid var(--line); border-radius:18px; min-width:0 }
+  h3 { font-size:21px; margin:0 0 16px }
+  .titlebar,.line,.total,.period { display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap }
+  .titlebar { font-weight:700; font-size:19px; margin-bottom:12px }
+  .period { margin:14px 0 }
+  .seg { display:flex; gap:4px; padding:3px; border-radius:10px; background:#edf1ef }
+  .seg span { min-width:36px; padding:2px 8px; text-align:center; border-radius:8px; font-size:14px }
+  .sel,.action { background:var(--accent); color:white }
+  .sum { background:var(--tint); color:#104438; padding:16px; border-radius:12px; margin:10px 0 14px }
+  .sum strong { font-size:clamp(24px,4vw,34px); line-height:1.3; display:block; font-variant-numeric:tabular-nums }
+  small,.sub { font-size:14px; color:var(--muted) }
+  .line,.total { padding:10px 0; border-bottom:1px solid var(--line) }
+  .amount,b,strong { font-variant-numeric:tabular-nums }
+  .line small { display:block }
+  .action,.secondary { display:block; text-align:center; padding:11px; border-radius:10px; font-weight:700; margin-top:14px }
+  .secondary { border:1px solid var(--line); color:var(--accent) }
+  .field { display:block; margin:10px 0; color:var(--muted); font-size:14px }
+  .value { display:block; margin-top:3px; padding:7px 12px; border:1px solid #9eafaf; border-radius:8px; color:var(--ink); font-size:17px; font-weight:600 }
+  .textaction { font-size:14px; font-weight:700; color:var(--accent) }
+  .adjust { color:#7c3500; background:#fff0db; padding:7px 10px; border-radius:7px; margin:8px 0 }
+  figcaption { font-size:15px; padding:0 3px }
+  .wide { display:grid; grid-template-columns:1fr 1fr; margin:18px 0 0; gap:24px }
+  .wide&gt;div+div { border-left:1px solid var(--line); padding-left:24px }
+  .marked { background:var(--tint); padding-inline:10px; border-radius:6px; border-bottom-color:transparent }
+  .receipt { background:#faf7ed; border:1px dashed #9a978c; padding:14px; font-family:ui-monospace,&quot;Malgun Gothic&quot;,monospace; margin-bottom:12px }
+  .receipt .line { font-size:14px; padding:5px 0 }
+  ul { padding-left:1.25em; margin:12px 0 0 }
+  li { margin:7px 0 }
+  @media(max-width:700px) { main { padding:24px 15px 40px } .pair,.wide { grid-template-columns:1fr } .wide&gt;div+div { border-left:0; padding:14px 0 0; border-top:1px solid var(--line) } }
+  @media print { body { background:white } main { max-width:none; padding:0 } nav { display:none } figure,.panel { break-inside:avoid } section { margin-top:22px } }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;header&gt;
+    &lt;h1&gt;주유 메모 화면 기획서&lt;/h1&gt;
+    &lt;p&gt;Galaxy Z Fold7 · 검토용 정적 시안 · 화면 속 2026년은 배치 설명을 위한 예시 연도입니다.&lt;/p&gt;
+    &lt;nav aria-label=&quot;문서 목차&quot;&gt;&lt;a href=&quot;#cover&quot;&gt;주유 기록과 입력&lt;/a&gt;&lt;a href=&quot;#open&quot;&gt;펼친 화면&lt;/a&gt;&lt;a href=&quot;#receipt&quot;&gt;영수증 검토&lt;/a&gt;&lt;a href=&quot;#states&quot;&gt;화면 동작&lt;/a&gt;&lt;/nav&gt;
+  &lt;/header&gt;
+
+  &lt;section id=&quot;cover&quot;&gt;
+    &lt;h2&gt;커버 화면에서 기록하기&lt;/h2&gt;
+    &lt;p&gt;앱을 열면 이번 달 지출과 최근 기록이 보입니다. ‘주유 기록 추가’를 누르면 오늘 날짜가 채워져 주유량부터 입력할 수 있습니다.&lt;/p&gt;
+    &lt;div class=&quot;pair&quot;&gt;
+      &lt;figure&gt;
+        &lt;div class=&quot;panel&quot;&gt;
+          &lt;div class=&quot;titlebar&quot;&gt;주유 기록&lt;/div&gt;
+          &lt;div class=&quot;period&quot;&gt;&lt;b&gt;‹　2026년 8월　›&lt;/b&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;주&lt;/span&gt;&lt;span class=&quot;sel&quot;&gt;월&lt;/span&gt;&lt;span&gt;연&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;sum&quot;&gt;이번 달 지출&lt;strong&gt;1,051,283원&lt;/strong&gt;577L · 11건&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;div&gt;8월 31일&lt;small&gt;50L · 1,819원/L&lt;/small&gt;&lt;/div&gt;&lt;b&gt;90,950원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;div&gt;8월 28일&lt;small&gt;40L · 1,819원/L&lt;/small&gt;&lt;/div&gt;&lt;b&gt;72,760원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;div&gt;8월 26일&lt;small&gt;45L · 1,819원/L&lt;/small&gt;&lt;/div&gt;&lt;b&gt;81,855원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;action&quot;&gt;＋ 주유 기록 추가&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;figcaption&gt;목록은 세 행만 발췌했습니다. 앱에서는 해당 기간 전체를 스크롤합니다. ‘주’는 시작일과 종료일, ‘연’은 연도를 표시합니다. 화살표를 누르면 기간과 합계가 함께 바뀝니다.&lt;/figcaption&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;div class=&quot;panel&quot;&gt;
+          &lt;div class=&quot;titlebar&quot;&gt;주유 기록 추가&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;주유일&lt;span class=&quot;value&quot;&gt;2026년 9월 1일&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;주유량&lt;span class=&quot;value&quot;&gt;60 L&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;리터당 단가&lt;span class=&quot;value&quot;&gt;1,819 원/L&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;total&quot;&gt;&lt;span&gt;계산 금액&lt;/span&gt;&lt;b&gt;109,140원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;total&quot;&gt;&lt;span&gt;실제 결제액&lt;/span&gt;&lt;b&gt;109,140원&lt;/b&gt;&lt;/div&gt;
+          &lt;span class=&quot;textaction&quot;&gt;결제액 수정&lt;/span&gt;
+          &lt;div class=&quot;action&quot;&gt;저장&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;figcaption&gt;영수증과 일치하면 ‘저장’으로 끝납니다. ‘결제액 수정’을 누르면 실제 결제액만 편집할 수 있습니다. 수정한 예시는 아래 영수증 검토 화면에서 확인할 수 있습니다.&lt;/figcaption&gt;
+      &lt;/figure&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;open&quot;&gt;
+    &lt;h2&gt;펼친 화면에서 내역 대조하기&lt;/h2&gt;
+    &lt;p&gt;목록에서 다른 날짜를 누르면 오른쪽 상세가 바뀝니다. 수정 중에는 같은 자리에 입력 양식을 표시해 어떤 기록을 고치는지 알 수 있게 합니다.&lt;/p&gt;
+    &lt;figure&gt;
+      &lt;div class=&quot;panel wide&quot;&gt;
+        &lt;div&gt;
+          &lt;h3&gt;주유 기록&lt;/h3&gt;
+          &lt;div class=&quot;period&quot;&gt;&lt;b&gt;‹　2026년 8월　›&lt;/b&gt;&lt;div class=&quot;seg&quot;&gt;&lt;span&gt;주&lt;/span&gt;&lt;span class=&quot;sel&quot;&gt;월&lt;/span&gt;&lt;span&gt;연&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;sum&quot;&gt;이번 달 지출&lt;strong&gt;1,051,283원&lt;/strong&gt;577L · 11건&lt;/div&gt;
+          &lt;div class=&quot;line marked&quot;&gt;&lt;div&gt;8월 31일&lt;small&gt;선택한 기록 · 50L&lt;/small&gt;&lt;/div&gt;&lt;b&gt;90,950원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;8월 28일&lt;/span&gt;&lt;b&gt;72,760원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;8월 26일&lt;/span&gt;&lt;b&gt;81,855원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;action&quot;&gt;＋ 주유 기록 추가&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+          &lt;h3&gt;8월 31일 주유 내역&lt;/h3&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;주유량&lt;/span&gt;&lt;b&gt;50L&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;리터당 단가&lt;/span&gt;&lt;b&gt;1,819원/L&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;계산 금액&lt;/span&gt;&lt;b&gt;90,950원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;sum&quot;&gt;실제 결제액&lt;strong&gt;90,950원&lt;/strong&gt;계산 금액과 일치&lt;/div&gt;
+          &lt;div class=&quot;secondary&quot;&gt;기록 수정&lt;/div&gt;
+          &lt;span class=&quot;sub&quot;&gt;더보기 · 삭제&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;커버 화면에서는 한 번에 목록 또는 상세를 보여줍니다. 상세를 보다가 접으면 선택한 건의 상세가 남습니다. 폭이 좁거나 글씨가 크면 펼친 상태에서도 한 열로 표시합니다.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;receipt&quot;&gt;
+    &lt;h2&gt;영수증으로 입력하기 · 확장 버전&lt;/h2&gt;
+    &lt;p&gt;빈 등록 화면에서 ‘영수증 촬영’을 누릅니다. 사진에서 읽은 값은 기존 입력칸에 들어갑니다. 아래는 영수증 결제액이 계산보다 40원 적은 가상 예시입니다.&lt;/p&gt;
+    &lt;figure&gt;
+      &lt;div class=&quot;panel wide&quot;&gt;
+        &lt;div&gt;
+          &lt;h3&gt;촬영한 영수증&lt;/h3&gt;
+          &lt;div class=&quot;receipt&quot;&gt;
+            &lt;b&gt;주유 영수증 예시&lt;/b&gt;
+            &lt;div class=&quot;line&quot;&gt;&lt;span&gt;거래일&lt;/span&gt;&lt;span&gt;2026-09-01&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;line&quot;&gt;&lt;span&gt;수량&lt;/span&gt;&lt;span&gt;60.000 L&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;line&quot;&gt;&lt;span&gt;단가&lt;/span&gt;&lt;span&gt;1,819 원/L&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;line&quot;&gt;&lt;span&gt;결제금액&lt;/span&gt;&lt;b&gt;109,100 원&lt;/b&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;span class=&quot;textaction&quot;&gt;다시 촬영&lt;/span&gt;
+        &lt;/div&gt;
+        &lt;div&gt;
+          &lt;h3&gt;인식한 내용 확인&lt;/h3&gt;
+          &lt;div class=&quot;field&quot;&gt;주유일&lt;span class=&quot;value&quot;&gt;2026년 9월 1일&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;주유량&lt;span class=&quot;value&quot;&gt;60 L&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;리터당 단가&lt;span class=&quot;value&quot;&gt;1,819 원/L&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;line&quot;&gt;&lt;span&gt;계산 금액&lt;/span&gt;&lt;b&gt;109,140원&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;field&quot;&gt;실제 결제액&lt;span class=&quot;value&quot;&gt;109,100 원&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;adjust&quot;&gt;40원 적게 결제&lt;/div&gt;
+          &lt;span class=&quot;textaction&quot;&gt;계산 금액 사용&lt;/span&gt;
+          &lt;div class=&quot;action&quot;&gt;확인하고 저장&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;펼친 화면은 사진과 입력칸을 나란히 둡니다. 커버 화면은 양식 위에 ‘영수증 보기’를 두고 사진을 닫으면 같은 칸으로 돌아옵니다. 금액 차이는 사용자가 확인할 정보이며 저장을 막지 않습니다.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;states&quot;&gt;
+    &lt;h2&gt;화면 전환과 예외 동작&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;b&gt;빈 장부&lt;/b&gt;에는 ‘이 기간의 주유 기록이 없습니다’와 ‘주유 기록 추가’를 표시합니다. 다른 기간도 바로 열 수 있습니다.&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;입력&lt;/b&gt;은 주유량 → 단가 순으로 숫자 키보드를 이동합니다. 날짜 선택기와 입력칸은 큰 글씨에서도 단위가 잘리지 않게 하고, 저장 버튼은 키보드 위에서 접근할 수 있게 합니다.&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;수정·삭제&lt;/b&gt;는 기록 상세에서 시작합니다. 수정은 기존 양식에 값을 채웁니다. 삭제는 선택한 날짜·결제액을 확인하고 실행합니다.&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;미저장 변경&lt;/b&gt;이 있을 때 뒤로 가거나 다른 기록·기간을 선택하면 ‘계속 입력’과 ‘변경 버리기’를 제공합니다. 단순 접기·펼치기는 편집을 이어갑니다.&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;금액 미인식&lt;/b&gt;이면 실제 결제액을 비워 두고 ‘영수증 금액 입력’과 ‘계산 금액 사용’을 제공합니다. 다른 필드의 미인식은 해당 칸에 ‘직접 입력’을 표시합니다.&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;인식·저장 실패&lt;/b&gt; 시 기존 입력값을 유지합니다. 인식 실패는 ‘다시 촬영’ 또는 ‘직접 입력’, 저장 실패는 ‘다시 저장’으로 복구합니다.&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;/html&gt;
+"></iframe></details>
+  </dialog>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const won = n => n.toLocaleString('ko-KR') + '원';
+const litersText = ml => (ml / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 3 }) + 'L';
+const mobile = matchMedia('(max-width:679px)');
+const examples = [
+  ['07-22',40,1849],['07-23',60,1819],['07-27',60,1819],
+  ['08-03',58,1819],['08-06',58,1819],['08-10',40,1862],['08-12',60,1819],
+  ['08-14',58,1819],['08-19',50,1819],['08-21',58,1819],['08-24',60,1819],
+  ['08-26',45,1819],['08-28',40,1819],['08-31',50,1819]
+].map(([day, liters, price], i) => ({id:'sample-'+i, date:'2026-'+day, ml:liters*1000, cents:price*100, paid:null, created:i}));
+
+function iso(date) {
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+}
+const today = () => iso(new Date());
+const local = value => new Date(value+'T12:00:00');
+const dayLabel = value => local(value).toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'short'});
+function calculated(ml,cents) {
+  return Number((BigInt(ml)*BigInt(cents)+50000n)/100000n);
+}
+const actual = row => row.paid ?? calculated(row.ml,row.cents);
+function scaled(text, places) {
+  const formatted = text.trim();
+  if (formatted.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(formatted)) return null;
+  const digits = formatted.replaceAll(',', '');
+  const pattern = places ? new RegExp('^\\d+(?:\\.\\d{1,'+places+'})?$') : /^\d+$/;
+  if (!pattern.test(digits) || digits.length>20) return null;
+  const [whole, fractional=''] = digits.split('.');
+  const n = Number(whole+fractional.padEnd(places,'0'));
+  return Number.isSafeInteger(n) ? n : null;
+}
+function interval(anchor,unit,offset=0) {
+  const start=local(anchor);
+  const year=start.getFullYear(), month=start.getMonth();
+  if(unit==='week') start.setDate(start.getDate()-(start.getDay()+6)%7+7*offset);
+  if(unit==='month') start.setFullYear(year,month+offset,1);
+  if(unit==='year') start.setFullYear(year+offset,0,1);
+  const end=new Date(start);
+  if(unit==='week') end.setDate(start.getDate()+7);
+  if(unit==='month') end.setMonth(start.getMonth()+1);
+  if(unit==='year') end.setFullYear(start.getFullYear()+1);
+  return [iso(start),iso(end)];
+}
+let book = new URLSearchParams(location.search).has('personal') ? 'personal' : 'demo';
+let anchor = book==='demo' ? '2026-08-31' : today();
+let unit='month', view='list', chosen=null, draft=null, photoUrl=null, dirty=false, pending=null;
+let listScroll=0;
+let rows=[], storageOK=true;
+const key=()=>'oil-note.prototype.v1.'+book;
+function loadRows() {
+  const raw=localStorage.getItem(key());
+  if(raw===null) return book==='demo' ? examples.slice() : [];
+  const data=JSON.parse(raw);
+  if(!Array.isArray(data) || !data.every(r=>r && typeof r.id==='string' && /^\d{4}-\d\d-\d\d$/.test(r.date) &&
+    Number.isSafeInteger(r.ml) && r.ml>0 && Number.isSafeInteger(r.cents) && r.cents>0 &&
+    (r.paid===null || (Number.isSafeInteger(r.paid) && r.paid>=0)))) throw Error('잘못된 장부');
+  return data;
+}
+function reload() {
+  try { rows=loadRows(); storageOK=true; }
+  catch { rows=[]; storageOK=false; }
+}
+function persist(change) {
+  try {
+    const updated=change(loadRows());
+    localStorage.setItem(key(), JSON.stringify(updated));
+    rows=updated; storageOK=true; return true;
+  } catch { return false; }
+}
+let noticeTimer;
+function notify(message) {
+  $('status').textContent=message;
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>$('status').textContent='',2500);
+}
+function confirmAction(title,body,button,action) {
+  pending=action;
+  $('confirm-title').textContent=title; $('confirm-body').textContent=body; $('proceed').textContent=button;
+  $('confirm').showModal(); $('stay').focus();
+}
+$('stay').onclick=()=>$('confirm').close();
+$('proceed').onclick=()=>{ const action=pending; $('confirm').close(); action?.(); };
+function navigate(action) {
+  if(view==='form' && dirty) confirmAction('입력 중인 내용을 버릴까요?','계속 작성하려면 취소를 누르세요.','변경 버리기',action);
+  else action();
+}
+function releaseForm() {
+  if(photoUrl) URL.revokeObjectURL(photoUrl);
+  $('receipt').hidden=true;$('receipt').replaceChildren();$('receipt-mobile').hidden=true;$('receipt-mobile').open=false;
+  $('receipt-pane').hidden=true;delete $('app').dataset.receipt;
+  photoUrl=null; draft=null; dirty=false;
+}
+function selectRow(id,focus=true) {
+  if(view==='list' && id)listScroll=window.scrollY;
+  const oldButtons=[...$('rows').querySelectorAll('.record')];
+  const oldIndex=oldButtons.findIndex(button=>button.dataset.id===chosen);
+  const previousId=chosen;releaseForm();chosen=id??previousId;view=id?'detail':'list';render();
+  if(!focus)return;
+  const buttons=[...$('rows').querySelectorAll('.record')];
+  const neighbor=buttons[Math.min(oldIndex,buttons.length-1)];
+  if(!id && neighbor && !buttons.some(button=>button.dataset.id===previousId)){
+    chosen=neighbor.dataset.id;render();
+  }
+  const selected=$('rows').querySelector('[aria-current=true]');
+  const target=id ? $('detail').querySelector('h2') : selected ?? $('add');
+  if(!id && mobile.matches)window.scrollTo(0,listScroll);
+  target.focus({preventScroll:true});
+  if(mobile.matches)target.scrollIntoView({block:'nearest'});
+}
+function line(label,value) {
+  const el=document.createElement('div'); el.className='entry-line';
+  const name=document.createElement('span'), val=document.createElement('b');
+  name.textContent=label; val.textContent=value; el.append(name,val); return el;
+}
+function comparison(real,calc) {
+  if(real===calc) return '계산 금액과 일치';
+  return won(Math.abs(real-calc))+(real<calc?' 적게 결제':' 더 결제');
+}
+function renderDetail(row) {
+  const box=$('detail'); box.replaceChildren();
+  const title=document.createElement('h2');title.tabIndex=-1;box.append(title);
+  if(!row) {
+    title.textContent='기록 상세';
+    const empty=document.createElement('p');empty.className='empty';empty.textContent='주유 내역을 선택하면 계산 금액과 실제 결제액을 확인할 수 있습니다.';box.append(empty);return;
+  }
+  title.textContent=dayLabel(row.date)+' 주유';
+  const calc=calculated(row.ml,row.cents), real=actual(row);
+  box.append(line('주유량',litersText(row.ml)),line('리터당 단가',(row.cents/100).toLocaleString('ko-KR')+'원/L'),line('계산 금액',won(calc)));
+  const total=document.createElement('div');total.className='total-block';
+  total.innerHTML='<span>실제 결제액</span><strong></strong><small></small>';
+  total.querySelector('strong').textContent=won(real);total.querySelector('small').textContent=comparison(real,calc);box.append(total);
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=document.createElement('button'),del=document.createElement('button');
+  edit.className='primary'; edit.textContent='기록 수정';edit.onclick=()=>openForm(row);
+  del.className='danger';del.textContent='삭제';del.onclick=()=>confirmAction('기록을 삭제할까요?',dayLabel(row.date)+' · '+won(real),'삭제',()=>{
+    if(!persist(records=>records.filter(r=>r.id!==row.id))) return notify('삭제하지 못했습니다. 다시 시도하세요.');
+    selectRow(null);notify('기록을 삭제했습니다.');
+  });
+  actions.append(del,edit);box.append(actions);
+}
+function render() {
+  $('app').dataset.view=view; $('book').value=book;
+  $('reset-demo').hidden=book!=='demo';
+  $('form').hidden=view!=='form'; $('detail').hidden=view==='form';
+  for(const b of $('units').children) b.setAttribute('aria-pressed',String(b.dataset.unit===unit));
+  const [start,end]=interval(anchor,unit), first=local(start),last=local(end);
+  last.setDate(last.getDate()-1);
+  const label=unit==='week' ? first.getFullYear()+'년 '+dayLabel(start)+' ~ '+(first.getFullYear()!==last.getFullYear()?last.getFullYear()+'년 ':'')+dayLabel(iso(last)) :
+    first.getFullYear()+'년'+(unit==='month'?' '+(first.getMonth()+1)+'월':'');
+  $('period').textContent=label;
+  const unitLabel={week:'주',month:'달',year:'해'}[unit];
+  $('prev').setAttribute('aria-label','이전 '+unitLabel);$('next').setAttribute('aria-label','다음 '+unitLabel);
+  const visible=rows.filter(r=>r.date>=start && r.date<end).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created||b.id.localeCompare(a.id));
+  if(view==='list' && !visible.some(r=>r.id===chosen)) chosen=visible[0]?.id ?? null;
+  $('spent').textContent=won(visible.reduce((s,r)=>s+BigInt(actual(r)),0n));
+  $('volume').textContent=litersText(visible.reduce((s,r)=>s+r.ml,0));
+  $('count').textContent=visible.length+'건';
+  const box=$('rows'); box.replaceChildren();
+  for(const r of visible) {
+    const button=document.createElement('button');button.className='record';
+    button.dataset.id=r.id;button.setAttribute('aria-current',String(r.id===chosen));
+    button.innerHTML='<span><strong></strong><small></small></span><span class="row-price"><b></b></span>';
+    button.querySelector('strong').textContent=dayLabel(r.date);
+    button.querySelector('small').textContent=litersText(r.ml)+' · '+(r.cents/100).toLocaleString('ko-KR')+'원/L';
+    button.querySelector('b').textContent=won(actual(r));
+    const calc=calculated(r.ml,r.cents);
+    if(r.paid!==null && r.paid!==calc){const note=document.createElement('small');note.className='amount-note';note.textContent=comparison(r.paid,calc);button.lastElementChild.append(note);}
+    button.onclick=()=>navigate(()=>selectRow(r.id));
+    box.append(button);
+  }
+  if(!visible.length){const p=document.createElement('p');p.className='empty';p.textContent=storageOK?'이 기간의 주유 기록이 없습니다.':'브라우저 저장소를 읽을 수 없습니다. 저장 설정을 확인해 주세요.';box.append(p);}
+  renderDetail(rows.find(r=>r.id===chosen));
+}
+function changePeriod(offset,newUnit=unit) {
+  navigate(()=>{
+    releaseForm();if(offset)anchor=interval(anchor,unit,offset)[0];unit=newUnit;chosen=null;view='list';render();
+  });
+}
+$('prev').onclick=()=>changePeriod(-1); $('next').onclick=()=>changePeriod(1);
+for(const b of $('units').children) b.onclick=()=>{if(b.dataset.unit!==unit)changePeriod(0,b.dataset.unit);};
+$('book').onchange=()=>{
+  const next=$('book').value; $('book').value=book;
+  navigate(()=>{releaseForm();book=next;anchor=book==='demo'?'2026-08-31':today();unit='month';view='list';chosen=null;reload();render();});
+};
+function openForm(row) {
+  if(view==='list')listScroll=window.scrollY;
+  releaseForm(); view='form'; chosen=row?.id ?? null;
+  draft={id:row?.id ?? crypto.randomUUID(),created:row?.created ?? Date.now(),specified:row?.paid!=null,editing:!!row};
+  $('form').reset();$('sources').open=false;$('sources').hidden=!!row;$('receipt').replaceChildren();$('receipt').hidden=true;
+  $('form-title').textContent=row?'주유 기록 수정':'주유 기록 추가';
+  $('save').textContent='저장';
+  $('date').value=row?.date ?? today();$('liters').value=row?String(row.ml/1000):'';
+  $('price').value=row?String(row.cents/100):''; $('paid').value=row?.paid ?? '';
+  $('form-error').textContent='';for(const id of ['liters','price','paid']){$(id+'-error').textContent='';$(id).removeAttribute('aria-invalid');}
+  render();renderSuggestions();recalculate();$('liters').focus();
+}
+function renderSuggestions() {
+  const volumeBox=$('volume-choices'), priceBox=$('price-choice');
+  for(const box of [volumeBox,priceBox]){box.hidden=true;box.replaceChildren();}
+  if(!draft || draft.editing || $('app').dataset.receipt || !$('date').value)return;
+  const history=rows.filter(row=>row.date<=$('date').value)
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created||b.id.localeCompare(a.id));
+  if(!history.length)return;
+  const counts=new Map();
+  for(const row of history)counts.set(row.ml,(counts.get(row.ml)??0)+1);
+  function choice(box,id,value,label) {
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.onclick=()=>{
+      const input=$(id);input.value=value;input.dispatchEvent(new Event('input'));
+      const next=id==='liters'?'price':draft.specified?'paid':'save';
+      $(next).focus({preventScroll:true});
+    };
+    box.append(b);
+  }
+  volumeBox.hidden=false;volumeBox.append('자주 넣은 양');
+  for(const [ml] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,3))choice(volumeBox,'liters',ml/1000,litersText(ml));
+  const latest=history[0];priceBox.hidden=false;priceBox.append('최근 단가');
+  choice(priceBox,'price',latest.cents/100,(latest.cents/100).toLocaleString('ko-KR')+'원/L');
+}
+function amounts() {
+  const ml=scaled($('liters').value,3),cents=scaled($('price').value,2);
+  const raw=ml && cents ? calculated(ml,cents):null;
+  const calc=raw!==null && Number.isSafeInteger(raw)?raw:null;
+  return {ml,cents,calc,paid:draft.specified?scaled($('paid').value,0):calc};
+}
+function recalculate() {
+  const {calc,paid}=amounts();$('calc').textContent=calc===null?'—':won(calc);
+  $('override').textContent=draft.specified?'계산 금액 사용':'결제액 수정';
+  $('paid').readOnly=!draft.specified;
+  $('paid').closest('.payment').dataset.custom=String(draft.specified);
+  const action=$('app').dataset.receipt?'확인하고 저장':'저장';
+  $('save').textContent=paid!==null && calc!==null?won(paid)+' '+action:action;
+  if(!draft.specified)$('paid').value=calc===null?'':calc.toLocaleString('ko-KR');
+  const diff=$('difference');diff.className=paid!==null && calc!==null && paid!==calc?'changed':'';
+  diff.textContent=calc===null?'주유량과 단가를 입력하세요.':paid===null?'영수증에 적힌 금액을 입력하세요.':
+    draft.specified?comparison(paid,calc)+' · 직접 지정':'계산 금액을 사용합니다.';
+}
+$('override').onclick=()=>{
+  const {calc}=amounts();draft.specified=!draft.specified;dirty=true;
+  if(draft.specified)$('paid').value=calc??'';
+  $('paid-error').textContent='';$('paid').removeAttribute('aria-invalid');recalculate();if(draft.specified){$('paid').focus();$('paid').select();}
+};
+for(const id of ['date','liters','price','paid']) {
+  $(id).oninput=()=>{dirty=true;$(id).removeAttribute('aria-invalid');$(id+'-error')?.replaceChildren();$('form-error').textContent='';if(id==='date')renderSuggestions();recalculate();};
+  if($(id+'-error'))$(id).setAttribute('aria-describedby',id+'-error');
+}
+for(const id of ['liters','price']) $(id).onkeydown=e=>{
+  if(e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();(id==='liters'?$('price'):draft.specified?$('paid'):$('save')).focus();
+};
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const {ml,cents,calc,paid}=amounts();
+  const errors={liters:!ml?'0보다 큰 주유량을 소수 셋째 자리까지 입력하세요.':'',price:!cents?'0보다 큰 단가를 소수 둘째 자리까지 입력하세요.':'',paid:draft.specified && paid===null?'0원 이상의 정수로 입력하세요.':''};
+  for(const [id,msg] of Object.entries(errors)) { $(id+'-error').textContent=msg;$(id).setAttribute('aria-invalid',String(!!msg)); }
+  if(!/^\d{4}-\d\d-\d\d$/.test($('date').value)){ $('form-error').textContent='주유 날짜를 선택하세요.';$('date').focus();return; }
+  const invalid=Object.keys(errors).find(id=>errors[id]);if(invalid){$(invalid).focus();return;}
+  if(calc===null){$('form-error').textContent='금액이 너무 큽니다. 입력값을 확인하세요.';return;}
+  const row={id:draft.id,created:draft.created,date:$('date').value,ml,cents,paid:draft.specified?paid:null};
+  if(!persist(records=>[...records.filter(r=>r.id!==row.id),row])){
+    $('form-error').textContent='저장하지 못했습니다. 입력한 내용은 그대로 있습니다. 다시 저장하세요.';return;
+  }
+  anchor=row.date;selectRow(row.id);notify('주유 기록을 저장했습니다.');
+};
+function showReceipt(node) {
+  $('receipt').hidden=false;$('receipt').replaceChildren(node);$('sources').open=false;
+  $('app').dataset.receipt='yes';renderSuggestions();recalculate();layoutReceipt();
+}
+function layoutReceipt() {
+  if(!$('app').dataset.receipt)return;
+  $('receipt-pane').hidden=mobile.matches;$('receipt-mobile').hidden=!mobile.matches;
+  (mobile.matches ? $('receipt-mobile') : $('receipt-pane')).append($('receipt'));
+}
+mobile.addEventListener('change',layoutReceipt);
+function sampleReceipt(missing) {
+  const apply=()=>{
+    if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;
+    $('date').value='2026-09-01';$('liters').value='60';$('price').value='1819';draft.specified=true;$('paid').value=missing?'':'109100';dirty=true;
+    const ticket=document.createElement('div');ticket.className='ticket';
+    ticket.innerHTML='<strong>예시 영수증</strong><p>2026.09.01　60.000L × 1,819원/L</p><p>승인금액　109,100원</p>';
+    showReceipt(ticket);$('form-error').textContent='';for(const id of ['liters','price','paid'])$(id+'-error').textContent='';recalculate();
+    if(missing){$('receipt-mobile').open=true;$('paid-error').textContent='결제액을 읽지 못했습니다. 직접 입력하거나 계산 금액 사용을 선택하세요.';$('paid').focus();}
+  };
+  if(dirty)confirmAction('예시 값으로 바꿀까요?','현재 입력한 칸에 예시 영수증의 값을 채웁니다.','예시 사용',apply);else apply();
+}
+$('sample').onclick=()=>sampleReceipt(false);
+$('missing').onclick=()=>sampleReceipt(true);
+$('photo').onchange=()=>{
+  const file=$('photo').files[0];if(!file)return;
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl=URL.createObjectURL(file);const ticket=document.createElement('figure');ticket.className='ticket';
+  const img=document.createElement('img');img.src=photoUrl;img.alt='대조할 주유 영수증';
+  const caption=document.createElement('figcaption');caption.textContent='사진을 보며 아래 칸에 직접 입력하세요.';
+  img.onerror=()=>caption.textContent='사진을 표시할 수 없습니다. 다른 사진을 선택하거나 직접 입력하세요.';
+  ticket.append(img,caption);showReceipt(ticket);dirty=true;
+};
+$('add').onclick=()=>navigate(()=>openForm(null));
+$('design').onclick=()=>$('design-notes').showModal();
+$('close-design').onclick=()=>$('design-notes').close();
+$('reset-demo').onclick=()=>navigate(()=>confirmAction('예시 장부를 복원할까요?','예시에 추가하거나 수정한 내용을 지우고 7·8월 예시 14건으로 돌아갑니다.','예시 복원',()=>{
+  if(!persist(()=>examples.slice()))return notify('복원하지 못했습니다. 저장 설정을 확인하세요.');
+  releaseForm();anchor='2026-08-31';unit='month';view='list';chosen=null;render();notify('예시를 복원했습니다.');
+}));
+$('back').onclick=()=>navigate(()=>selectRow(null));
+$('cancel').onclick=()=>navigate(()=>selectRow(chosen));
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('storage',e=>{if(e.key===key()){reload();render();}});
+reload();render();
+
+</script>
+</body>
+</html>
