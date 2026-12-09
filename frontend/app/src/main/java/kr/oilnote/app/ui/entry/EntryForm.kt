@@ -226,6 +226,7 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                         saveLabel,
                         { onAction(UiAction.Save) },
                         focusModifier(EntryField.SAVE).focusProperties {
+                            canFocus = state.inputEnabled || state.saveCheckFailed
                             previous = requesters.getValue(if (canTypePayment) EntryField.PAID else EntryField.PRICE)
                         }
                             .weight(1f).testTag("save-entry"),
@@ -277,7 +278,8 @@ private fun DateField(
                 pickerOpen = true
             },
             enabled = enabled,
-            modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("fuel-date"),
+            modifier = modifier.focusProperties { canFocus = enabled }
+                .fillMaxWidth().heightIn(min = 48.dp).testTag("fuel-date"),
             shape = RoundedCornerShape(8.dp),
         ) {
             Text(dayLabel(draft.date, year = true) + if (draft.dateNeedsConfirmation) " · 날짜 확인" else "")

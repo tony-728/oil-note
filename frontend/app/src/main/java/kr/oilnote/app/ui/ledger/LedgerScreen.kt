@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -90,8 +91,9 @@ internal fun LedgerScreen(
     val ready = state.load as? LedgerLoad.Ready
     val loadingListState = rememberLazyListState()
     val request = state.listFocus
-    val focus = remember { FocusRequester() }
-    val addFocus = if (request != null && request.id == null) Modifier.focusRequester(focus) else Modifier
+    val rowFocus = remember { FocusRequester() }
+    val addFocus = remember { FocusRequester() }
+    val addFocusModifier = Modifier.focusRequester(addFocus)
     var headingHeight by remember { mutableIntStateOf(0) }
     val enabled = state.form?.writeInProgress != true && !state.deleting
 
@@ -100,23 +102,24 @@ internal fun LedgerScreen(
         snapshotFlow { ListPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
             .collect { onPosition(state.range, it) }
     }
-    LaunchedEffect(request, ready != null) {
+    LaunchedEffect(request, ready != null, wide) {
         if (request == null || ready == null) return@LaunchedEffect
         withFrameNanos { }
-        val rowIndex = ready.rows.indexOfFirst { it.id == request.id }
+        val targetId = request.id?.takeIf { it == state.selectedId }
+        val rowIndex = ready.rows.indexOfFirst { it.id == targetId }
         if (rowIndex >= 0) {
             val layout = listState.layoutInfo
-            val row = layout.visibleItemsInfo.firstOrNull { it.key == request.id }
+            val row = layout.visibleItemsInfo.firstOrNull { it.key == targetId }
             val heading = layout.visibleItemsInfo.firstOrNull { it.key == HEADING }
             val unobscuredTop = if (wide && heading != null) maxOf(0, heading.offset + heading.size) else 0
             if (row == null || row.offset < unobscuredTop || row.offset + row.size > layout.viewportEndOffset) {
                 listState.scrollToItem(BEFORE_ROWS + rowIndex, if (wide) -headingHeight else 0)
             }
-        } else if (wide && request.id == null) {
-            listState.scrollToItem(0)
+        } else if (wide) {
+            listState.scrollToItem(BEFORE_ROWS - 1)
         }
         withFrameNanos { }
-        runCatching { focus.requestFocus() }
+        runCatching { (if (rowIndex >= 0) rowFocus else addFocus).requestFocus() }
         onAction(UiAction.ListFocusDone(request.serial))
     }
 
@@ -130,7 +133,7 @@ internal fun LedgerScreen(
                 LedgerHeading(
                     wide,
                     enabled,
-                    addFocus,
+                    addFocusModifier,
                     Modifier.onSizeChanged { headingHeight = it.height },
                     onAction,
                 )
@@ -142,8 +145,9 @@ internal fun LedgerScreen(
                 }
             } else {
                 items(ready.rows, key = { it.id }, contentType = { "fuel-entry" }) { entry ->
-                    val rowFocus = if (request?.id == entry.id) Modifier.focusRequester(focus) else Modifier
-                    LedgerRow(entry, state.selectedId == entry.id, enabled, rowFocus) {
+                    val selected = state.selectedId == entry.id
+                    val modifier = if (selected) Modifier.focusRequester(rowFocus) else Modifier
+                    LedgerRow(entry, selected, enabled, modifier) {
                         onAction(UiAction.Navigation.Select(entry.id))
                     }
                 }
@@ -153,7 +157,7 @@ internal fun LedgerScreen(
             Surface(color = Color.White) {
                 Column(Modifier.fillMaxWidth()) {
                     HorizontalDivider(color = Line)
-                    AddButton(addFocus.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), enabled, onAction)
+                    AddButton(addFocusModifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), enabled, onAction)
                 }
             }
         }
@@ -279,7 +283,12 @@ private fun LedgerHeading(
 
 @Composable
 private fun AddButton(modifier: Modifier, enabled: Boolean, onAction: (UiAction) -> Unit) {
-    PrimaryAction("＋ 주유 기록 추가", { onAction(UiAction.Navigation.Add) }, modifier.testTag("add-entry"), enabled)
+    PrimaryAction(
+        "＋ 주유 기록 추가",
+        { onAction(UiAction.Navigation.Add) },
+        modifier.focusProperties { canFocus = enabled }.testTag("add-entry"),
+        enabled,
+    )
 }
 
 @Composable
@@ -308,7 +317,8 @@ private fun LedgerRow(entry: FuelEntry, selected: Boolean, enabled: Boolean, mod
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
             modifier.fillMaxWidth().heightIn(min = 64.dp).background(if (selected) Tint else Color.White)
-                .testTag("entry-" + entry.id).selectable(selected, enabled = enabled, role = Role.Button, onClick = open)
+                .focusProperties { canFocus = enabled }.testTag("entry-" + entry.id)
+                .selectable(selected, enabled = enabled, role = Role.Button, onClick = open)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
