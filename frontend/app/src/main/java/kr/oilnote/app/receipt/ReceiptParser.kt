@@ -69,11 +69,23 @@ internal object ReceiptParser {
             }
         }
 
+        val fuel = fuelAmounts(rows)
+        volumes.addAll(fuel.map { it.volume })
+        prices.addAll(fuel.map { it.price })
+        // A lost decimal point can turn a normal fill into tens of thousands of liters.
+        val volume = volumes.singleOrNull()?.takeIf { it < 10_000_000L }
+        val price = prices.singleOrNull()
+        val paid = when {
+            hasAmbiguousPayment || paymentTenders.size > 1 -> null
+            payments.isNotEmpty() -> payments.singleOrNull()
+            volume == null || price == null || fuel.size > 1 -> null
+            else -> verifiedTotal(rows, volume, price, fuel.singleOrNull()?.total)
+        }
         return ReceiptCandidates(
             date = (if (hasTransactionDateLabel) transactionDates else unlabelledDates).singleOrNull(),
-            volumeMl = volumes.singleOrNull(),
-            unitPriceHundredths = prices.singleOrNull(),
-            paidWon = if (hasAmbiguousPayment || paymentTenders.size > 1) null else payments.singleOrNull(),
+            volumeMl = volume,
+            unitPriceHundredths = price,
+            paidWon = paid,
         )
     }
 

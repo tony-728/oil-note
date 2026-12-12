@@ -62,7 +62,7 @@ class ReceiptParserTest {
         )
 
         assertEquals(
-            ReceiptCandidates(volumeMl = 32_475L, unitPriceHundredths = 182_000L),
+            ReceiptCandidates(volumeMl = 32_475L, unitPriceHundredths = 182_000L, paidWon = 59_105L),
             ReceiptParser.parse(listOf(values, header)),
         )
     }
