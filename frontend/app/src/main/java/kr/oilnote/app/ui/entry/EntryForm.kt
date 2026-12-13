@@ -59,16 +59,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import kr.oilnote.app.ui.DarkGreen
 import kr.oilnote.app.ui.EntryFormState
-import kr.oilnote.app.ui.Line
-import kr.oilnote.app.ui.Muted
 import kr.oilnote.app.ui.PrimaryAction
-import kr.oilnote.app.ui.Tint
 import kr.oilnote.app.ui.UiAction
-import kr.oilnote.app.ui.WarmLine
-import kr.oilnote.app.ui.WarmTint
-import kr.oilnote.app.ui.Warning
 import kr.oilnote.app.ui.dayLabel
 import kr.oilnote.app.ui.differenceLabel
 import kr.oilnote.app.ui.liters
@@ -111,7 +104,7 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = if (wide) BorderStroke(1.dp, Line) else null,
+            border = if (wide) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -124,8 +117,7 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                     fontWeight = FontWeight.Bold,
                 )
                 if (!draft.editing) {
-                    ReceiptReview(state.receipt, onAction, showCapture = !draft.dirty,
-                        enabled = !state.writeInProgress && !state.saveCheckFailed)
+                    ReceiptReview(state.receipt, onAction, enabled = !state.writeInProgress && !state.saveCheckFailed)
                 }
                 DateField(draft, state.inputEnabled, errors[EntryField.DATE], focusModifier(EntryField.DATE)) {
                     onAction(UiAction.SetDate(it))
@@ -135,12 +127,15 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                         NumericField(
                             field = EntryField.VOLUME, value = draft.volume, label = "주유량", unit = "L",
                             error = errors[EntryField.VOLUME], enabled = state.inputEnabled,
-                            hint = missingHint(state, draft.volume),
+                            hint = receiptHint(state, draft.volume, draft.volumeSource),
                             modifier = focusModifier(EntryField.VOLUME).focusProperties {
                                 next = requesters.getValue(EntryField.PRICE)
                             },
                             onAdvance = { goTo(EntryField.PRICE) }, onAction = onAction,
                         )
+                        if (draft.volumeSource == ReceiptFieldSource.PREVIOUS_OCR) {
+                            ConfirmField("이 주유량 확인", EntryField.VOLUME, state.inputEnabled, onAction)
+                        }
                         state.suggestions?.volumesMl?.takeIf { it.isNotEmpty() }?.let {
                             Suggestions("자주 넣은 양", it, ::liters, state.inputEnabled) { value ->
                                 onAction(UiAction.UseSuggestion(EntryField.VOLUME, value))
@@ -153,13 +148,16 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                         NumericField(
                             field = EntryField.PRICE, value = draft.price, label = "리터당 단가", unit = "원/L",
                             error = errors[EntryField.PRICE], enabled = state.inputEnabled,
-                            hint = missingHint(state, draft.price),
+                            hint = receiptHint(state, draft.price, draft.priceSource),
                             modifier = focusModifier(EntryField.PRICE).focusProperties {
                                 next = requesters.getValue(afterPrice)
                                 previous = requesters.getValue(EntryField.VOLUME)
                             },
                             onAdvance = { goTo(afterPrice) }, onAction = onAction,
                         )
+                        if (draft.priceSource == ReceiptFieldSource.PREVIOUS_OCR) {
+                            ConfirmField("이 단가 확인", EntryField.PRICE, state.inputEnabled, onAction)
+                        }
                         state.suggestions?.unitPriceHundredths?.let {
                             Suggestions("최근 단가", listOf(it), ::price, state.inputEnabled) { value ->
                                 onAction(UiAction.UseSuggestion(EntryField.PRICE, value))
@@ -180,7 +178,7 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                         priceField(fieldWidth)
                     }
                 }
-                HorizontalDivider(color = Line)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("계산 금액", Modifier.weight(1f))
@@ -197,11 +195,11 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
                     onAction,
                 )
                 if (state.saveFailed) {
-                    Text("저장하지 못했습니다. 입력한 내용은 남아 있습니다. 다시 저장하세요.", color = Warning,
+                    Text("저장하지 못했습니다. 입력한 내용은 남아 있습니다. 다시 저장하세요.", color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 if (state.saveCheckFailed) {
-                    Text("저장 결과를 확인하지 못했습니다. 다시 확인하세요.", color = Warning,
+                    Text("저장 결과를 확인하지 못했습니다. 다시 확인하세요.", color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 val verb = when {
@@ -237,9 +235,20 @@ internal fun EntryForm(state: EntryFormState, onAction: (UiAction) -> Unit, wide
         }
     }
 }
+private fun receiptHint(state: EntryFormState, text: DraftText, source: ReceiptFieldSource): String? = when {
+    source == ReceiptFieldSource.PREVIOUS_OCR -> PREVIOUS_RECEIPT_VALUE
+    state.receipt.stage == ReceiptStage.REVIEW && text.text.isBlank() -> "직접 입력"
+    else -> null
+}
 
-private fun missingHint(state: EntryFormState, text: DraftText): String? =
-    if (state.receipt.stage == ReceiptStage.REVIEW && text.text.isBlank()) "직접 입력" else null
+@Composable
+private fun ConfirmField(label: String, field: EntryField, enabled: Boolean, onAction: (UiAction) -> Unit) {
+    TextButton(
+        onClick = { onAction(UiAction.ConfirmReceiptField(field)) },
+        modifier = Modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+    ) { Text(label) }
+}
 
 @Composable
 private fun DateField(
@@ -284,7 +293,7 @@ private fun DateField(
         ) {
             Text(dayLabel(draft.date, year = true) + if (draft.dateNeedsConfirmation) " · 날짜 확인" else "")
         }
-        error?.let { Text(it, color = Warning, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 }
 
@@ -335,7 +344,7 @@ private fun NumericField(
 @Composable
 private fun Suggestions(label: String, values: List<Long>, format: (Long) -> String, enabled: Boolean, use: (Long) -> Unit) {
     Column(Modifier.padding(top = 4.dp)) {
-        Text(label, color = Muted, style = MaterialTheme.typography.labelMedium)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             values.forEach { value ->
                 OutlinedButton(
@@ -362,13 +371,15 @@ private fun PaymentSection(
 ) {
     val mode = state.draft.paymentMode
     val specified = mode != PaymentMode.LINKED
+    val colors = MaterialTheme.colorScheme
     Surface(
-        color = if (specified) WarmTint else Tint,
+        color = if (specified) colors.tertiaryContainer else colors.primaryContainer,
+        contentColor = if (specified) colors.onTertiaryContainer else colors.onPrimaryContainer,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (specified) WarmLine else ColorLine),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("실제 결제액", color = DarkGreen, style = MaterialTheme.typography.titleMedium,
+            Text("실제 결제액", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (mode != PaymentMode.SPECIFIED) {
@@ -404,20 +415,18 @@ private fun PaymentSection(
                     if (mode == PaymentMode.AWAITING_AMOUNT) "결제액을 읽지 못했습니다." else null,
                 )
             } else {
-                Text(evaluation.actual?.let { won(it) } ?: "—", color = DarkGreen,
+                Text(evaluation.actual?.let { won(it) } ?: "—",
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             }
             val actual = evaluation.actual
             val calculated = evaluation.calculated
             if (specified && actual != null && calculated != null) {
                 val difference = actual - calculated
-                Text(differenceLabel(difference) + " · 직접 지정", color = if (difference == 0L) Muted else Warning,
+                Text(differenceLabel(difference) + " · 직접 지정",
                     modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
             } else if (!specified) {
-                Text("계산 연동", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text("계산 연동", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
 }
-
-private val ColorLine = androidx.compose.ui.graphics.Color(0xffb6ccbf)

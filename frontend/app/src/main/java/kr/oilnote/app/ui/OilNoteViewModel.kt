@@ -109,7 +109,14 @@ internal class OilNoteViewModel(
             UiAction.TogglePhoto -> current.form?.let {
                 setForm(it.copy(receipt = it.receipt.copy(expanded = !it.receipt.expanded)))
             }
-            UiAction.ManualEntry -> current.form?.let { if (!it.writeInProgress && !it.saveCheckFailed) manualEntry(it) }
+            UiAction.ManualEntry -> current.form?.let {
+                if (it.receipt.stage == ReceiptStage.FAILED && !it.receipt.busy && !it.writeInProgress && !it.saveCheckFailed) {
+                    manualEntry(it)
+                }
+            }
+            is UiAction.ResolveReceiptReplacement -> current.form?.let { form ->
+                form.receipt.pendingCandidates?.let { applyReceipt(form, it, action.useReceiptValues) }
+            }
             UiAction.Save -> current.form?.let {
                 if (it.saveCheckFailed) resolvePendingCreate(it)
                 else if (it.inputEnabled) save(it)
@@ -142,10 +149,13 @@ internal class OilNoteViewModel(
                 val decimals = if (action.field == EntryField.VOLUME) 3 else 2
                 val next = if (action.field == EntryField.VOLUME) EntryField.PRICE else EntryField.SAVE
                 setForm(form.copy(
-                    draft = draft.withText(action.field, DraftText(scaledInput(action.value, decimals))),
+                    draft = draft.withText(action.field, DraftText(scaledInput(action.value, decimals)))
+                        .confirmReceiptField(action.field),
                     write = FormWrite.READY,
                 ).withFocus(next))
             }
+            is UiAction.ConfirmReceiptField ->
+                setForm(form.copy(draft = draft.confirmReceiptField(action.field)))
             UiAction.SpecifyPayment -> {
                 val specified = if (draft.paymentMode == PaymentMode.LINKED) {
                     draft.specifyPayment(draft.evaluate().calculated?.toString().orEmpty())
@@ -209,7 +219,8 @@ internal class OilNoteViewModel(
         form?.takeIf { it.canOfferSuggestions }?.draft?.let { it.id to it.date }
 
     private fun navigate(action: UiAction.Navigation) {
-        if (current.form?.writeInProgress == true || current.deleting || current.confirmation != null) return
+        if (current.form?.writeInProgress == true || current.deleting || current.confirmation != null ||
+            current.form?.receipt?.pendingCandidates != null) return
         if (action is UiAction.Navigation.ChangeUnit && action.unit == current.unit) return
         val form = current.form
         if (form != null) {
@@ -361,8 +372,7 @@ internal class OilNoteViewModel(
     private fun takeReceipt() {
         val form = current.form ?: return
         val receipt = form.receipt
-        if (form.writeInProgress || form.saveCheckFailed || receipt.busy || form.draft.editing ||
-            (form.draft.dirty && !receipt.inReview)) return
+        if (form.writeInProgress || form.saveCheckFailed || receipt.busy || form.draft.editing) return
         val draftId = form.draft.id
         setForm(form.copy(receipt = receipt.copy(preparing = true, notice = null)))
         viewModelScope.launch {
@@ -395,7 +405,10 @@ internal class OilNoteViewModel(
             return
         }
         val previousPhoto = form.receipt.photo
-        setForm(form.copy(receipt = ReceiptReviewState(photo = ticket.uri, stage = ReceiptStage.READING)))
+        setForm(form.copy(
+            draft = form.draft.startReceiptRead(),
+            receipt = ReceiptReviewState(photo = ticket.uri, stage = ReceiptStage.READING),
+        ))
         discard(previousPhoto)
         readReceipt(ticket.draftId, ticket.uri)
     }
@@ -418,37 +431,21 @@ internal class OilNoteViewModel(
                 !exists -> manualEntry(form, PHOTO_UNAVAILABLE)
                 candidates == null || candidates.isEmpty() ->
                     setForm(form.copy(receipt = form.receipt.copy(stage = ReceiptStage.FAILED, expanded = true)))
+                form.draft.hasReceiptReplacement(candidates) -> setForm(form.copy(receipt = form.receipt.copy(
+                    stage = ReceiptStage.AWAITING_REPLACEMENT, pendingCandidates = candidates,
+                )))
                 else -> applyReceipt(form, candidates)
             }
         }
     }
 
-    private fun applyReceipt(form: EntryFormState, candidates: ReceiptCandidates) {
-        val previous = form.draft
-        val keepDateChoice = candidates.date == null && previous.dateChosenByUser
-        val keepPaymentChoice = candidates.paidWon == null && previous.paymentChosenByUser
-        val draft = previous.copy(
-            date = candidates.date ?: previous.date,
-            dateNeedsConfirmation = candidates.date == null && !keepDateChoice,
-            dateChosenByUser = keepDateChoice,
-            volume = candidates.volumeMl?.let { DraftText(scaledInput(it, 3)) } ?: previous.volume,
-            price = candidates.unitPriceHundredths?.let { DraftText(scaledInput(it, 2)) } ?: previous.price,
-            paid = candidates.paidWon?.let { DraftText(it.toString()) }
-                ?: if (keepPaymentChoice) previous.paid else DraftText(),
-            paymentMode = when {
-                candidates.paidWon != null -> PaymentMode.SPECIFIED
-                keepPaymentChoice -> previous.paymentMode
-                else -> PaymentMode.AWAITING_AMOUNT
-            },
-            paymentChosenByUser = keepPaymentChoice,
-            dirty = true,
-            focusedField = null,
-        )
+    private fun applyReceipt(form: EntryFormState, candidates: ReceiptCandidates, replaceUserInput: Boolean = false) {
+        val draft = form.draft.withReceipt(candidates, replaceUserInput)
         val needsAmount = candidates.paidWon == null &&
             draft.paymentMode != PaymentMode.LINKED && draft.evaluate().actual == null
         val review = form.copy(
             draft = draft,
-            receipt = form.receipt.copy(stage = ReceiptStage.REVIEW, expanded = needsAmount),
+            receipt = form.receipt.copy(stage = ReceiptStage.REVIEW, expanded = needsAmount, pendingCandidates = null),
             showErrors = false, write = FormWrite.READY, focus = null,
         )
         setForm(if (needsAmount) review.withFocus(EntryField.PAID) else review)
@@ -468,15 +465,16 @@ internal class OilNoteViewModel(
 
     private fun manualEntry(form: EntryFormState, notice: String? = null) {
         val draft = form.draft
-        val receipt = ReceiptReviewState(
-            capture = form.receipt.capture.takeIf { notice != null },
-            preparing = form.receipt.preparing && notice != null,
+        val receipt = if (notice == null) form.receipt.copy(stage = ReceiptStage.MANUAL, expanded = true)
+        else ReceiptReviewState(
+            capture = form.receipt.capture,
+            preparing = form.receipt.preparing,
             notice = notice,
         )
         val manual = form.copy(receipt = receipt, focus = null)
         val field = draft.focusedField ?: if (draft.dateNeedsConfirmation) EntryField.DATE else EntryField.VOLUME
         setForm(manual.withFocus(field))
-        discard(form.receipt.photo, form.receipt.capture?.uri.takeIf { notice == null })
+        if (notice != null) discard(form.receipt.photo)
     }
 
     private fun discard(vararg references: String?) {

@@ -56,18 +56,11 @@ import kr.oilnote.app.domain.FuelEntry
 import kr.oilnote.app.domain.PeriodUnit
 import kr.oilnote.app.domain.actualWon
 import kr.oilnote.app.domain.differenceWon
-import kr.oilnote.app.ui.Backdrop
-import kr.oilnote.app.ui.DarkGreen
-import kr.oilnote.app.ui.Green
 import kr.oilnote.app.ui.LedgerLoad
-import kr.oilnote.app.ui.Line
 import kr.oilnote.app.ui.ListPosition
-import kr.oilnote.app.ui.Muted
 import kr.oilnote.app.ui.OilNoteUiState
 import kr.oilnote.app.ui.PrimaryAction
-import kr.oilnote.app.ui.Tint
 import kr.oilnote.app.ui.UiAction
-import kr.oilnote.app.ui.Warning
 import kr.oilnote.app.ui.dayLabel
 import kr.oilnote.app.ui.differenceLabel
 import kr.oilnote.app.ui.integer
@@ -154,9 +147,9 @@ internal fun LedgerScreen(
             }
         }
         if (!wide) {
-            Surface(color = Color.White) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxWidth()) {
-                    HorizontalDivider(color = Line)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     AddButton(addFocusModifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), enabled, onAction)
                 }
             }
@@ -172,33 +165,31 @@ private fun PeriodSummary(state: OilNoteUiState, enabled: Boolean, onAction: (Ui
         Modifier.fillMaxWidth().padding(horizontal = horizontalPadding).padding(top = 16.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "주유 기록",
-                Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Row(
-                Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xffe0e8df))
+                Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(3.dp).selectableGroup(),
             ) {
                 for ((unit, label) in listOf(PeriodUnit.WEEK to "주", PeriodUnit.MONTH to "월", PeriodUnit.YEAR to "연")) {
                     val selected = unit == state.unit
                     Box(
                         Modifier.size(48.dp).clip(RoundedCornerShape(7.dp))
-                            .background(if (selected) Color.White else Color.Transparent)
+                            .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
                             .selectable(selected, enabled = enabled, role = Role.Tab,
                                 onClick = { onAction(UiAction.Navigation.ChangeUnit(unit)) }),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, color = if (selected) Green else Muted,
+                        Text(label, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
         }
-        Surface(color = DarkGreen, contentColor = Color.White, shape = RoundedCornerShape(12.dp)) {
+        Surface(
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shape = RoundedCornerShape(12.dp),
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -210,12 +201,12 @@ private fun PeriodSummary(state: OilNoteUiState, enabled: Boolean, onAction: (Ui
                     PeriodArrow("‹", "이전 기간", enabled) { onAction(UiAction.Navigation.ShiftPeriod(-1)) }
                     PeriodArrow("›", "다음 기간", enabled) { onAction(UiAction.Navigation.ShiftPeriod(1)) }
                 }
-                Text("실제 지출", Modifier.padding(top = 10.dp), color = Color(0xffc5dfd3),
+                Text("실제 지출", Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.inverseOnSurface,
                     style = MaterialTheme.typography.labelLarge)
                 Text(totals?.let { won(it.paidWon) } ?: "—",
                     Modifier.testTag("total-paid").padding(bottom = 12.dp),
                     style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                HorizontalDivider(color = Color(0xff53796d))
+                HorizontalDivider(color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.30f))
                 Row(
                     Modifier.fillMaxWidth().padding(top = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -236,7 +227,9 @@ private fun PeriodArrow(glyph: String, description: String, enabled: Boolean, on
         enabled = enabled,
     ) {
         Box(
-            Modifier.size(38.dp).border(1.dp, Color(0xff73948a), RoundedCornerShape(7.dp)),
+            Modifier.size(38.dp).border(
+                1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.55f), RoundedCornerShape(7.dp),
+            ),
             contentAlignment = Alignment.Center,
         ) {
             Text(glyph, style = MaterialTheme.typography.headlineSmall)
@@ -247,7 +240,7 @@ private fun PeriodArrow(glyph: String, description: String, enabled: Boolean, on
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
     Column(modifier) {
-        Text(label, color = Color(0xffd1e2d9), style = MaterialTheme.typography.labelMedium)
+        Text(label, color = MaterialTheme.colorScheme.inverseOnSurface, style = MaterialTheme.typography.labelMedium)
         Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -270,7 +263,7 @@ private fun LedgerHeading(
     onAction: (UiAction) -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().background(Backdrop).padding(horizontal = 16.dp, vertical = 5.dp)
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 5.dp)
             .heightIn(min = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -295,7 +288,7 @@ private fun AddButton(modifier: Modifier, enabled: Boolean, onAction: (UiAction)
 private fun LedgerStatus(load: LedgerLoad, onRetry: () -> Unit) {
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(10.dp),
     ) {
         Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -303,7 +296,7 @@ private fun LedgerStatus(load: LedgerLoad, onRetry: () -> Unit) {
                 LedgerLoad.Loading -> "주유 기록을 불러오는 중입니다."
                 LedgerLoad.Failed -> "주유 기록을 불러오지 못했습니다."
                 is LedgerLoad.Ready -> "이 기간의 주유 기록이 없습니다."
-            }, color = if (load == LedgerLoad.Failed) Warning else Muted)
+            }, color = if (load == LedgerLoad.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             if (load == LedgerLoad.Failed) {
                 OutlinedButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("다시 시도") }
             }
@@ -316,7 +309,8 @@ private fun LedgerRow(entry: FuelEntry, selected: Boolean, enabled: Boolean, mod
     val difference = entry.differenceWon()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
-            modifier.fillMaxWidth().heightIn(min = 64.dp).background(if (selected) Tint else Color.White)
+            modifier.fillMaxWidth().heightIn(min = 64.dp)
+                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
                 .focusProperties { canFocus = enabled }.testTag("entry-" + entry.id)
                 .selectable(selected, enabled = enabled, role = Role.Button, onClick = open)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -325,17 +319,17 @@ private fun LedgerRow(entry: FuelEntry, selected: Boolean, enabled: Boolean, mod
         ) {
             Column(Modifier.weight(1f)) {
                 Text(dayLabel(entry.date), fontWeight = FontWeight.Bold)
-                Text(liters(entry.volumeMl) + " · " + price(entry.unitPriceHundredths), color = Muted,
+                Text(liters(entry.volumeMl) + " · " + price(entry.unitPriceHundredths), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                 Text(won(entry.actualWon()), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 if (difference != 0L) {
-                    Text(differenceLabel(difference), color = Warning, textAlign = TextAlign.End,
+                    Text(differenceLabel(difference), color = MaterialTheme.colorScheme.tertiary, textAlign = TextAlign.End,
                         style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
-        HorizontalDivider(color = Line)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

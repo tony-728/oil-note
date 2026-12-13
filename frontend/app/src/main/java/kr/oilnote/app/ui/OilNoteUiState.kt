@@ -42,7 +42,8 @@ internal data class EntryFormState(
     val writeInProgress get() = saving || checkingSave
     val inputEnabled get() = !writeInProgress && !saveCheckFailed &&
         !receipt.busy && receipt.stage != ReceiptStage.FAILED
-    val canOfferSuggestions get() = !draft.editing && !receipt.inReview
+    val canOfferSuggestions get() = !draft.editing &&
+        (receipt.stage == ReceiptStage.NONE || receipt.stage == ReceiptStage.MANUAL)
 }
 
 internal data class OilNoteUiState(
@@ -91,6 +92,8 @@ internal sealed interface UiAction {
     data object LinkPayment : UiAction
     data object Save : UiAction
     data object TakeReceipt : UiAction
+    data class ConfirmReceiptField(val field: EntryField) : UiAction
+    data class ResolveReceiptReplacement(val useReceiptValues: Boolean) : UiAction
     data class CameraLaunched(val ticket: CaptureTicket) : UiAction
     data class CameraResult(val ticket: CaptureTicket, val success: Boolean, val unavailable: Boolean = false) :
         UiAction

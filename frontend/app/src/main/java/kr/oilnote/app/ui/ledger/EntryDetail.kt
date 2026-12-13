@@ -30,15 +30,10 @@ import androidx.compose.ui.unit.dp
 import kr.oilnote.app.domain.actualWon
 import kr.oilnote.app.domain.calculatedWon
 import kr.oilnote.app.domain.differenceWon
-import kr.oilnote.app.ui.DarkGreen
 import kr.oilnote.app.ui.LedgerLoad
-import kr.oilnote.app.ui.Line
-import kr.oilnote.app.ui.Muted
 import kr.oilnote.app.ui.OilNoteUiState
 import kr.oilnote.app.ui.PrimaryAction
-import kr.oilnote.app.ui.Tint
 import kr.oilnote.app.ui.UiAction
-import kr.oilnote.app.ui.Warning
 import kr.oilnote.app.ui.dayLabel
 import kr.oilnote.app.ui.differenceLabel
 import kr.oilnote.app.ui.liters
@@ -70,7 +65,7 @@ internal fun EntryDetail(state: OilNoteUiState, wide: Boolean, onAction: (UiActi
                             LedgerLoad.Loading -> "주유 기록을 불러오는 중입니다."
                             LedgerLoad.Failed -> "주유 기록을 불러오지 못했습니다."
                             is LedgerLoad.Ready -> "주유 내역을 선택하세요."
-                        }, color = Muted)
+                        }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (!wide && state.load == LedgerLoad.Failed) {
                             OutlinedButton(
                                 onClick = { onAction(UiAction.RetryLedger) },
@@ -81,17 +76,21 @@ internal fun EntryDetail(state: OilNoteUiState, wide: Boolean, onAction: (UiActi
                         DetailLine("주유량", liters(row.volumeMl))
                         DetailLine("리터당 단가", price(row.unitPriceHundredths))
                         DetailLine("계산 금액", won(calculatedWon(row.volumeMl, row.unitPriceHundredths)))
-                        Surface(color = Tint, shape = RoundedCornerShape(9.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(9.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text("실제 결제액", color = DarkGreen)
-                                Text(won(row.actualWon()), color = DarkGreen,
+                                Text("실제 결제액", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(won(row.actualWon()), color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                                 val difference = row.differenceWon()
-                                Text(differenceLabel(difference), color = if (difference == 0L) Muted else Warning)
+                                Text(
+                                    differenceLabel(difference),
+                                    color = if (difference == 0L) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.tertiary,
+                                )
                             }
                         }
                         if (state.deleteFailed) {
-                            Text("삭제하지 못했습니다. 다시 시도하세요.", color = Warning,
+                            Text("삭제하지 못했습니다. 다시 시도하세요.", color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -104,7 +103,7 @@ internal fun EntryDetail(state: OilNoteUiState, wide: Boolean, onAction: (UiActi
                                     state.deleting -> "삭제 중"
                                     state.deleteFailed -> "다시 삭제"
                                     else -> "삭제"
-                                }, color = Warning)
+                                }, color = MaterialTheme.colorScheme.error)
                             }
                             PrimaryAction("기록 수정", { onAction(UiAction.Navigation.Edit) },
                                 Modifier.weight(1f), !state.deleting)
@@ -123,5 +122,5 @@ private fun DetailLine(label: String, value: String) {
         Text(label, Modifier.weight(1f))
         Text(value, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

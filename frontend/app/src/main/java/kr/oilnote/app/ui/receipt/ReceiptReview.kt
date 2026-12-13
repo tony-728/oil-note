@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -56,17 +55,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kr.oilnote.app.ui.DarkGreen
-import kr.oilnote.app.ui.Muted
 import kr.oilnote.app.ui.UiAction
-import kr.oilnote.app.ui.Warning
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReceiptReview(
     state: ReceiptReviewState,
     onAction: (UiAction) -> Unit,
-    showCapture: Boolean = true,
     enabled: Boolean = true,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -81,33 +76,27 @@ internal fun ReceiptReview(
         state.stage == ReceiptStage.REVIEW -> "영수증과 입력한 값을 확인하세요."
         else -> null
     }
-    if (status != null || state.notice != null || showCapture) {
-        Column(Modifier.fillMaxWidth()) {
-            status?.let { Status(it, state.stage == ReceiptStage.FAILED) }
-            state.notice?.let { Status(it, true) }
-            if (!state.busy) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (state.inReview || showCapture) {
-                        OutlinedButton(capture, modifier = Modifier.heightIn(min = 48.dp), enabled = enabled) {
-                            Text(if (state.inReview) "다시 촬영" else "영수증 촬영")
-                        }
-                    }
-                    if (state.stage == ReceiptStage.FAILED) {
-                        TextButton(
-                            onClick = { onAction(UiAction.ManualEntry) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            enabled = enabled,
-                        ) { Text("직접 입력") }
-                    }
-                }
+    Column(Modifier.fillMaxWidth()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(capture, modifier = Modifier.heightIn(min = 48.dp), enabled = enabled && !state.busy) {
+                Text(if (state.inReview) "다시 촬영" else "영수증 촬영")
+            }
+            if (state.stage == ReceiptStage.FAILED) {
+                TextButton(
+                    onClick = { onAction(UiAction.ManualEntry) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    enabled = enabled && !state.busy,
+                ) { Text("직접 입력") }
             }
         }
+        status?.let { Status(it, state.stage == ReceiptStage.FAILED) }
+        state.notice?.let { Status(it, true) }
     }
 }
 
 @Composable
 private fun Status(message: String, warning: Boolean = false) {
-    Text(message, color = if (warning) Warning else Muted,
+    Text(message, color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyMedium)
 }
@@ -118,7 +107,7 @@ internal fun ReceiptSourcePane(uri: String, onAction: (UiAction) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("영수증 대조", Modifier.semantics { heading() }, color = DarkGreen,
+        Text("영수증 대조", Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         ReceiptPhoto(uri, onAction)
     }
@@ -138,7 +127,7 @@ internal fun ReceiptPhoto(uri: String, onAction: (UiAction) -> Unit) {
     LaunchedEffect(photo, uri) {
         if (photo == PhotoPreview.Unavailable) onAction(UiAction.CheckPhoto(uri))
     }
-    Surface(color = Color(0xfffaf7ee), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
         Box(Modifier.padding(8.dp)) {
             when (val current = photo) {
                 PhotoPreview.Loading -> Status("사진을 불러오는 중입니다.")
@@ -163,7 +152,7 @@ internal fun ReceiptPhoto(uri: String, onAction: (UiAction) -> Unit) {
                                 zoom = (zoom * zoomChange).coerceIn(1f, 6f)
                                 offset = if (zoom > 1f) offset + pan else Offset.Zero
                             }
-                            Box(Modifier.fillMaxSize().background(Color(0xff15221f))) {
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.inverseSurface)) {
                                 Image(
                                     image, contentDescription = "확대한 주유 영수증",
                                     modifier = Modifier.fillMaxSize().padding(12.dp)
@@ -178,7 +167,7 @@ internal fun ReceiptPhoto(uri: String, onAction: (UiAction) -> Unit) {
                                 OutlinedButton(
                                     onClick = { enlarged = false },
                                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).heightIn(min = 48.dp),
-                                ) { Text("닫기", color = Color.White) }
+                                ) { Text("닫기", color = MaterialTheme.colorScheme.inverseOnSurface) }
                             }
                         }
                     }

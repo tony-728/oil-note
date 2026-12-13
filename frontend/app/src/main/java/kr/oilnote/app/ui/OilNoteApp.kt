@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -74,11 +73,11 @@ internal fun OilNoteScreen(
         onAction(if (state.confirmation != null) UiAction.Dismiss else UiAction.Navigation.Back)
     }
     OilNoteTheme {
-        Column(modifier.fillMaxSize().background(Color.White).safeDrawingPadding().imePadding()) {
+        Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding().imePadding()) {
             AppHeader()
             AdaptiveLedgerLayout(
                 showWorkspace = state.destination != Destination.LIST,
-                modifier = Modifier.weight(1f).background(Backdrop),
+                modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.background),
                 leftPane = { wide ->
                     val receipt = state.form?.receipt
                     if (wide && receipt?.photo != null) {
@@ -94,18 +93,39 @@ internal fun OilNoteScreen(
                 },
             )
         }
-        state.confirmation?.let { ConfirmationDialog(it, onAction) }
+        if (state.confirmation != null) {
+            ConfirmationDialog(state.confirmation, onAction)
+        } else if (state.form?.receipt?.pendingCandidates != null) {
+            ReceiptReplacementDialog(onAction)
+        }
     }
 }
 
 @Composable
+private fun ReceiptReplacementDialog(onAction: (UiAction) -> Unit) {
+    val keep = { onAction(UiAction.ResolveReceiptReplacement(useReceiptValues = false)) }
+    AlertDialog(
+        onDismissRequest = keep,
+        title = { Text("영수증 값으로 바꿀까요?") },
+        text = { Text("직접 입력한 값과 새 영수증에서 읽은 값이 다릅니다.") },
+        confirmButton = {
+            TextButton(onClick = { onAction(UiAction.ResolveReceiptReplacement(useReceiptValues = true)) }) {
+                Text("영수증 값 사용")
+            }
+        },
+        dismissButton = { TextButton(onClick = keep) { Text("입력값 유지") } },
+    )
+}
+
+@Composable
 private fun AppHeader() {
+    val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(32.dp).background(Green, RoundedCornerShape(8.dp)).padding(4.dp)) {
+        Canvas(Modifier.size(32.dp).background(colors.primary, RoundedCornerShape(8.dp)).padding(4.dp)) {
             scale(size.width / 32f, size.height / 32f, pivot = Offset.Zero) {
                 val pump = Path().apply {
                     moveTo(6f, 26f); lineTo(6f, 6f); lineTo(19f, 6f); lineTo(19f, 26f)
@@ -116,7 +136,7 @@ private fun AppHeader() {
                     cubicTo(28f, 25f, 28f, 23f, 28f, 21f)
                     lineTo(28f, 14f); lineTo(23f, 9f)
                 }
-                drawPath(pump, Color.White, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(pump, colors.onPrimary, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
         Text(
@@ -126,7 +146,7 @@ private fun AppHeader() {
             fontWeight = FontWeight.Bold,
         )
     }
-    HorizontalDivider(color = Line)
+    HorizontalDivider(color = colors.outlineVariant)
 }
 
 @Composable
@@ -153,7 +173,9 @@ private fun ConfirmationDialog(confirmation: Confirmation, onAction: (UiAction) 
         onDismissRequest = { onAction(UiAction.Dismiss) },
         title = { Text(title) },
         text = { Text(message) },
-        confirmButton = { TextButton(onClick = { onAction(UiAction.Confirm) }) { Text(confirm, color = Warning) } },
+        confirmButton = {
+            TextButton(onClick = { onAction(UiAction.Confirm) }) { Text(confirm, color = MaterialTheme.colorScheme.error) }
+        },
         dismissButton = { TextButton(onClick = { onAction(UiAction.Dismiss) }) { Text(dismiss) } },
     )
 }
