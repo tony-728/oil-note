@@ -6,7 +6,7 @@ import kr.oilnote.app.receipt.KoreanReceiptReader
 import kr.oilnote.app.receipt.ReceiptCandidates
 import kr.oilnote.app.receipt.ReceiptFiles
 
-internal enum class ReceiptStage { NONE, READING, REVIEW, FAILED }
+internal enum class ReceiptStage { NONE, READING, REVIEW, FAILED, MANUAL, AWAITING_REPLACEMENT }
 
 internal data class CaptureTicket(val draftId: String, val uri: String, val launched: Boolean = false)
 
@@ -17,9 +17,11 @@ internal data class ReceiptReviewState(
     val capture: CaptureTicket? = null,
     val preparing: Boolean = false,
     val notice: String? = null,
+    val pendingCandidates: ReceiptCandidates? = null,
 ) {
     val inReview get() = stage != ReceiptStage.NONE
-    val busy get() = preparing || capture != null || stage == ReceiptStage.READING
+    val busy get() = preparing || capture != null ||
+        stage == ReceiptStage.READING || stage == ReceiptStage.AWAITING_REPLACEMENT
 }
 
 internal class ReceiptAccess(

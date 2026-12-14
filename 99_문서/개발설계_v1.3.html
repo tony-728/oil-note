@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>주유 메모 · 안드로이드 개발 설계 v1.3</title>
+  <style>
+    :root {
+      --background: #f3f5ef;
+      --surface: #fff;
+      --text: #182e28;
+      --muted: #50685f;
+      --link: #125443;
+      --line: #ced9d2;
+      --tint: #e3f0e8;
+      color-scheme: light;
+      font: 1rem/1.65 system-ui, "Malgun Gothic", sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #111c18;
+        --surface: #172520;
+        --text: #e7f1eb;
+        --muted: #bfcec7;
+        --link: #9ed5c1;
+        --line: #52675d;
+        --tint: #184e3f;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-wrap: anywhere; word-break: keep-all; }
+    header, main, footer { width: min(100% - 2rem, 55rem); margin-inline: auto; }
+    header { padding-block: clamp(2rem, 6vw, 4rem) 1.5rem; border-bottom: 1px solid var(--line); }
+    h1, h2, h3 { line-height: 1.3; }
+    h1 { margin: .25rem 0 .75rem; font-size: clamp(1.9rem, 5vw, 3rem); }
+    h2 { margin-block: 0 1rem; font-size: 1.5rem; }
+    h3 { margin-block: 1.5rem .5rem; font-size: 1.1rem; }
+    p { margin-block: 0 .8rem; }
+    header > p, footer { color: var(--muted); }
+    a { color: var(--link); text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1.1rem; }
+    section { padding-block: 1.5rem; border-bottom: 1px solid var(--line); }
+    ul, ol, dl { margin-block: .6rem 0; }
+    li + li { margin-top: .4rem; }
+    dt { margin-top: .8rem; font-weight: 700; }
+    dd { margin: .2rem 0 0; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); }
+    th, td { padding: .65rem .8rem; border: 1px solid var(--line); vertical-align: top; text-align: left; }
+    thead th { background: var(--tint); }
+    th[scope="row"] { width: 26%; }
+    code { font-size: .93em; }
+    footer { padding-block: 1.5rem 3rem; }
+    @media (max-width: 32rem) {
+      th, td { padding: .45rem; }
+      th[scope="row"] { width: 35%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p>주유 메모 · Galaxy Z Fold7</p>
+    <h1>안드로이드 개발 설계 v1.3</h1>
+    <p>재촬영에서 값의 출처를 보존하고, 미인식 사진을 보면서 수기로 입력할 수 있도록 상태와 화면을 수정했다.</p>
+    <p><a href="화면기획_v1.3.html">화면기획 v1.3 열기</a></p>
+    <nav aria-label="문서 목차">
+      <a href="#receipt">영수증 검토</a>
+      <a href="#state">상태 복원과 파일</a>
+      <a href="#display">화면과 테마</a>
+      <a href="#verification">검증과 남은 항목</a>
+    </nav>
+  </header>
+  <main>
+    <section id="receipt">
+      <h2>영수증 검토</h2>
+      <p>신규 양식에서 글자를 입력해도 촬영 버튼이 같은 위치에 남는다. 촬영은 시스템 카메라를 사용한다. 번들 한국어 OCR이 읽은 후보를 양식에 채우고 사용자가 저장을 눌러야 장부에 반영한다.</p>
+      <table>
+        <thead><tr><th scope="col">인식 결과</th><th scope="col">양식과 저장 동작</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">새 캡처에서 읽은 값</th><td>비어 있거나 이전 OCR에서 채운 필드에 새 값을 넣는다. 별도의 미확인 표시는 붙이지 않는다.</td></tr>
+          <tr><th scope="row">재촬영 후 빠진 값</th><td>직전 사진에서 읽은 주유량·단가는 표시하되 ‘이전 사진에서 읽은 값입니다’를 붙인다. 해당 값을 확인하거나 고치기 전에는 저장이 차단되고, 저장을 누르면 첫 오류 필드로 이동한다.</td></tr>
+          <tr><th scope="row">직접 입력과 충돌</th><td>주유일·주유량·단가·결제액에서 수기 입력과 새 후보가 다르면 ‘입력값 유지’와 ‘영수증 값 사용’을 표시한다. 값 비교에는 정규화된 수량·단가·금액을 사용한다. 명시적으로 선택한 계산 연동도 보존할 입력으로 취급한다.</td></tr>
+          <tr><th scope="row">날짜·결제액 미인식</th><td>날짜를 선택하거나 결제액을 직접 입력하거나 계산 금액 사용을 선택한다. 이미 사용자가 확인한 값은 해당 항목을 새 사진에서 읽지 못하면 유지한다.</td></tr>
+          <tr><th scope="row">전체 인식 실패</th><td>다시 촬영하거나 ‘직접 입력’으로 전환한다. ‘직접 입력’을 누르면 새 사진을 같은 초안에 둔 채 입력이 가능해진다. 재촬영이 전부 실패한 경우도 이전 사진에서 이어진 수치와 미확인 날짜·결제액을 그대로 저장할 수 없다. 사진 파일을 실제로 열 수 없으면 안내를 표시한다.</td></tr>
+        </tbody>
+      </table>
+      <h3>금액과 저장 계약</h3>
+      <p>수량은 mL, 단가는 0.01원/L, 결제액은 정수 원으로 Room에 저장한다. 계산액을 사용하는 기록은 <code>paidOverrideWon = null</code>로, 실제액을 직접 0원으로 정한 기록은 <code>0L</code>로 구분한다. 예를 들어 33.58 L × 1,489원/L의 계산액은 50,001원이다. 실제 50,000원을 입력하면 저장과 기간 집계에 50,000원을 사용한다.</p>
+    </section>
+    <section id="state">
+      <h2>상태 복원과 파일</h2>
+      <dl>
+        <dt><code>EntryDraft</code> · 값 출처와 검증</dt>
+        <dd>주유량과 단가에 <code>USER_INPUT</code>, <code>OCR</code>, <code>PREVIOUS_OCR</code>를 기록한다. 커서 이동은 출처를 바꾸지 않는다. 입력 수정과 확인 버튼이 이전 OCR 값의 저장 차단을 해제한다.</dd>
+        <dt><code>OilNoteViewModel</code> · 촬영과 사용자 선택</dt>
+        <dd>캡처 결과를 초안 ID와 URI에 연결한다. 카메라를 취소하면 현재 사진과 양식을 유지한다. 새 후보가 기존 수기값과 다르면 초안을 그대로 두고 선택을 기다린다. 선택창을 닫거나 뒤로 가면 입력값을 유지한다. 새로 읽은 빈 필드는 두 선택에서 모두 채울 수 있다.</dd>
+        <dt><code>OilNoteSavedState</code> · 프로세스가 다시 열렸을 때</dt>
+        <dd>필드 출처, 사진 참조, 선택을 기다리는 OCR 후보를 저장한다. 확인 대기 중인 초안은 자동 저장하거나 후보를 자동 적용하지 않는다. 출처 정보가 없는 기존 영수증 초안은 비어 있지 않은 주유량과 단가에 확인을 요청한다.</dd>
+        <dt><code>ReceiptFiles</code> · 임시 원본</dt>
+        <dd>원본은 앱 캐시에만 둔다. 저장 실패와 수기 전환 때 유지하며 저장 성공이나 폐기 확정 시 정리한다. 새 사진 촬영이 끝나면 직전 사진을 정리하고, 시작 시 저장된 활성 사진과 캡처를 제외한 임시 파일을 정리한다.</dd>
+      </dl>
+      <p>장부 스키마, 월요일 시작의 기간 계산, 오프라인 OCR, 데이터 백업 정책은 v1.2의 계약을 따른다.</p>
+    </section>
+    <section id="display">
+      <h2>화면과 테마</h2>
+      <ul>
+        <li>가용 폭 680dp 이상, 각 칸의 폭 320dp 이상이고 글자 크기에 맞으면 목록과 상세·양식을 두 칸으로 표시한다. 큰 글씨나 분할 창에서 공간이 부족하면 한 칸을 사용한다.</li>
+        <li>커버 화면의 추가 버튼은 하단에 둔다. 펼친 화면에서는 목록 머리글에 둔다. 커버 양식에서는 ‘영수증 보기’로 원본을 열고, 펼친 양식에서는 왼쪽에 원본을 둔다.</li>
+        <li>중복되던 장부의 ‘주유 기록’ 제목을 덜어낸다. 상단의 앱 이름, 주·월·연, ‘주유 내역’과 기간 화살표를 유지한다.</li>
+        <li>Material 3 색상 역할을 사용하고 시스템 라이트·다크 설정을 따른다. 라이트 배경은 <code>#F3F5EF</code>, 다크 배경은 <code>#111C18</code>, 다크 표면은 <code>#172520</code>이다. 플랫폼 날짜 선택기는 야간 리소스를 사용한다.</li>
+      </ul>
+    </section>
+    <section id="verification">
+      <h2>검증과 남은 항목</h2>
+      <p>JVM 단위 테스트 42개와 Android 15 에뮬레이터 UI 테스트 37개가 통과했다. 계측 테스트는 이전 OCR 값의 저장 차단, 수기 원본 보존, 수기 값 유지와 교체, 0원 복원, 촬영 버튼 위치, 200% 큰 글씨와 시스템 다크 표면을 검증했다.</p>
+      <p>두 HTML 파일을 로컬 Chrome에서 열어 상호 링크와 375px 배치, 화면 전환, 새 사진 확인, 수기 복구, 테마 전환을 확인했다.</p>
+      <p>실제 Fold7의 접기 전후 포커스, 삼성 키보드, TalkBack, 서로 다른 실물 영수증의 OCR 정확도, 장기 장부 성능은 실기기에서 확인할 항목이다.</p>
+      <p><a href="../docs/superpowers/plans/2026-12-13-oil-note-review-fixes.md">구현 계획과 항목별 검증 기준</a></p>
+    </section>
+  </main>
+  <footer><a href="화면기획_v1.3.html">화면기획 v1.3</a> · <a href="개발설계_v1.2.md">이전 개발설계 v1.2</a></footer>
+</body>
+</html>

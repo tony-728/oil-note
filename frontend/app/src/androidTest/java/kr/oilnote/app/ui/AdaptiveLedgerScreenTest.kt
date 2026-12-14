@@ -6,15 +6,20 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.DarkMode
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.LayoutDirection
@@ -70,6 +75,47 @@ class AdaptiveLedgerScreenTest {
     private val wideWidth = 800.dp
     private val list get() = compose.onNodeWithTag("ledger-list")
     private val add get() = compose.onNodeWithTag("add-entry")
+
+    @Test fun themeUsesDarkSurfacesInSystemDarkMode() {
+        var background = Color.Unspecified
+        var surface = Color.Unspecified
+        var contentColor = Color.Unspecified
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.DarkMode(true)) {
+                OilNoteTheme {
+                    val scheme = MaterialTheme.colorScheme
+                    val textColor = LocalContentColor.current
+                    SideEffect {
+                        background = scheme.background
+                        surface = scheme.surface
+                        contentColor = textColor
+                    }
+                }
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(Color(0xff111c18), background)
+            assertEquals(Color(0xff172520), surface)
+            assertEquals(Color(0xffe7f1eb), contentColor)
+        }
+    }
+
+    @Test fun coverLedgerKeepsPeriodControlsAndDropsTheDuplicateTitleAtMaxFont() {
+        val range = period(LocalDate.of(2026, 12, 3), PeriodUnit.WEEK)
+        val rows = ledgerRows(1)
+        compose.setContent {
+            TestViewport(320.dp, fontScale = 2f) {
+                OilNoteScreen(ledgerState(rows).copy(range = range, unit = PeriodUnit.WEEK), actions::add)
+            }
+        }
+        compose.onNodeWithText("주유 기록").assertDoesNotExist()
+        compose.onNodeWithText("2026년 11월 30일 ~ 12월 6일").assertIsDisplayed()
+        compose.onNodeWithContentDescription("이전 기간").assertMinimumTouchTarget()
+        compose.onNodeWithContentDescription("다음 기간").assertMinimumTouchTarget()
+        add.assertMinimumTouchTarget()
+        list.performScrollToKey(rows.single().id)
+        row(rows.single().id).assertIsDisplayed()
+    }
 
     @Test fun coverAddStaysBelowZeroElevenOrThreeHundredTwentyRows() {
         val state = mutableStateOf(ledgerState(emptyList()))
